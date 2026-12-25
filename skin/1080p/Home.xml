@@ -39,33 +39,45 @@
 			<left>80</left>
 			<top>220</top>
 			<width>780</width>
-			<height>720</height>
+			<height>790</height>
 			<texture border="24">panel.png</texture>
 		</control>
 		<control type="list" id="9000">
 			<left>110</left>
-			<top>260</top>
+			<top>241</top>
 			<width>720</width>
-			<height>640</height>
+			<height>749</height>
 			<onup>9000</onup>
 			<ondown>9000</ondown>
 			<onleft>9000</onleft>
 			<onright condition="Player.HasMedia">9100</onright>
 			<orientation>vertical</orientation>
 			<scrolltime>0</scrolltime>
-			<itemlayout width="720" height="128">
-					<control type="image"><left>36</left><top>36</top><width>56</width><height>56</height><aspectratio>keep</aspectratio><texture>$INFO[ListItem.Icon]</texture></control>
-					<control type="label"><left>124</left><top>8</top><width>570</width><height>112</height><font>font_MainMenu</font><textcolor>white</textcolor><aligny>center</aligny><label>$INFO[ListItem.Label]</label></control>
+			<itemlayout width="720" height="107">
+					<control type="image"><left>36</left><top>26</top><width>56</width><height>56</height><aspectratio>keep</aspectratio><texture>$INFO[ListItem.Icon]</texture></control>
+					<control type="label"><left>124</left><top>4</top><width>570</width><height>99</height><font>font_MainMenu</font><textcolor>white</textcolor><aligny>center</aligny><label>$INFO[ListItem.Label]</label></control>
 			</itemlayout>
-			<focusedlayout width="720" height="128">
-					<control type="image"><left>0</left><top>8</top><width>720</width><height>112</height><texture border="20">pill.png</texture><visible>Control.HasFocus(9000)</visible></control><control type="image"><left>36</left><top>36</top><width>56</width><height>56</height><aspectratio>keep</aspectratio><texture>$INFO[ListItem.Icon]</texture></control>
-					<control type="label"><left>124</left><top>8</top><width>570</width><height>112</height><font>font_MainMenu</font><textcolor>white</textcolor><aligny>center</aligny><label>$INFO[ListItem.Label]</label></control>
+			<focusedlayout width="720" height="107">
+					<control type="image"><left>0</left><top>4</top><width>720</width><height>99</height><texture border="20">pill.png</texture><visible>Control.HasFocus(9000)</visible></control><control type="image"><left>36</left><top>26</top><width>56</width><height>56</height><aspectratio>keep</aspectratio><texture>$INFO[ListItem.Icon]</texture></control>
+					<control type="label"><left>124</left><top>4</top><width>570</width><height>99</height><font>font_MainMenu</font><textcolor>white</textcolor><aligny>center</aligny><label>$INFO[ListItem.Label]</label></control>
 			</focusedlayout>
 			<content>
 					<item id="1">
 						<label>YouTube</label>
 						<icon>icon_player.png</icon>
 						<onclick>ActivateWindow(Videos,plugin://plugin.video.youtube/,return)</onclick>
+					</item>
+					<item id="6">
+						<label>Netflix</label>
+						<icon>icon_video.png</icon>
+						<onclick>ActivateWindow(Videos,plugin://plugin.video.netflix/,return)</onclick>
+						<visible>System.AddonIsEnabled(plugin.video.netflix)</visible>
+					</item>
+					<item id="7">
+						<label>Prime Video</label>
+						<icon>icon_video.png</icon>
+						<onclick>ActivateWindow(Videos,plugin://plugin.video.amazon-test/,return)</onclick>
+						<visible>System.AddonIsEnabled(plugin.video.amazon-test)</visible>
 					</item>
 					<item id="2">
 						<label>$LOCALIZE[3]</label>
