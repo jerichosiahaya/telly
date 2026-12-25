@@ -31,6 +31,8 @@ If you have ever lost a whole evening to "it should only take five minutes", thi
   a few picks. Clear? It plays, queues, pauses or skips. Your phone keyboard's mic works too.
   *(Needs an AI relay key, see below.)*
 - **🔍 Search.** Search YouTube with thumbnails and tap to play. The same box takes a pasted link.
+- **📚 Mine.** Your own playlists, liked videos and subscriptions, tap to play. Ask the chat too:
+  *"puterin dari playlist aku"*. *(Needs a Composio key, see below.)*
 - **⏯️ Remote row.** Previous, pause, play, next and volume, always at the bottom. No AI, no waiting.
 - **📲 Share from your phone.** Send a link from the YouTube app's Share menu with HTTP Shortcuts.
   [Setup steps](docs/http-shortcuts.md).
@@ -63,6 +65,14 @@ needed, `relay_model` in `/storage/.config/telly.toml` on the box
 ([example](deploy/telly.example.toml)), then run `systemctl restart telly`.
 
 Without a key, search, the remote and link sharing still work.
+
+## Show your own YouTube (optional)
+
+Connect your YouTube account in [Composio](https://composio.dev), then set `composio_key` (your consumer key)
+in `/storage/.config/telly.toml` on the box and run `systemctl restart telly`. Telly only reads. Without a key
+the Mine tab stays hidden. Each list shows its first 25 to 50 entries.
+
+Anyone on your Wi-Fi who opens the page can then see these lists. Their names are not sent to the AI relay.
 
 ## Good to know
 

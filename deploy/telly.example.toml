@@ -7,3 +7,6 @@ token = "replace-me"
 relay_url = "https://100milionseek.top/v1"
 relay_key = ""
 # relay_model = "deepseek-v4.1-flash-free"
+
+# Your own playlists, likes and subscriptions, through Composio (YouTube connected there). Empty hides them.
+composio_key = ""

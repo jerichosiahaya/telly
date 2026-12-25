@@ -42,6 +42,8 @@ pub enum Action {
     Play(String),
     Queue(String),
     Search(String),
+    /// The owner's own lists: where from, which one by name, and whether to play it.
+    Mine(String, Option<String>, bool),
     Suggest(String, Vec<Pick>),
     Control(Order),
 }
@@ -79,6 +81,11 @@ fn action(call: &Value) -> Option<Action> {
         "play" => Some(Action::Play(query()?)),
         "queue" => Some(Action::Queue(query()?)),
         "search" => Some(Action::Search(query()?)),
+        "my_library" => {
+            let from = args["from"].as_str().filter(|f| ["playlists", "liked", "subscriptions"].contains(f))?;
+            let name = args["name"].as_str().map(str::trim).filter(|n| !n.is_empty()).map(clip);
+            Some(Action::Mine(from.into(), name, args["play"].as_bool().unwrap_or(false)))
+        }
         "suggest" => {
             let picks: Vec<Pick> = serde_json::from_value(args["picks"].clone()).ok()?;
             let picks: Vec<Pick> =
@@ -89,7 +96,10 @@ fn action(call: &Value) -> Option<Action> {
     }
 }
 
-fn tools() -> Value {
+const LIBRARY: &str = " For their own things (my playlist, videos I liked, channels I subscribe to; playlist aku, \
+yang aku like, subscribe-an aku) call my_library, not search. Give name only if they named a playlist or channel.";
+
+fn tools(mine: bool) -> Value {
     let tool = |name: &str, about: &str, properties: Value, required: Value| {
         json!({"type": "function", "function": {"name": name, "description": about,
             "parameters": {"type": "object", "properties": properties, "required": required}}})
@@ -108,12 +118,23 @@ fn tools() -> Value {
         ),
     ];
     tools.extend(CONTROLS.iter().map(|(name, _)| tool(name, &format!("TV player: {name}"), json!({}), json!([]))));
+    if mine {
+        tools.push(tool(
+            "my_library",
+            "Their own YouTube playlists, liked videos or subscribed channels",
+            json!({"from": {"type": "string", "enum": ["playlists", "liked", "subscriptions"]},
+                "name": {"type": "string", "description": "Playlist or channel name, if they said one"},
+                "play": {"type": "boolean", "description": "true to play it, false to only show it"}}),
+            json!(["from", "play"]),
+        ));
+    }
     Value::Array(tools)
 }
 
 /// History in the relay's format. Each earlier tool call gets a bare "ok": nothing from the box goes back.
-fn messages(turns: &[Turn]) -> Vec<Value> {
-    let mut messages = vec![json!({"role": "system", "content": PROMPT})];
+fn messages(turns: &[Turn], mine: bool) -> Vec<Value> {
+    let prompt = if mine { format!("{PROMPT}{LIBRARY}") } else { PROMPT.into() };
+    let mut messages = vec![json!({"role": "system", "content": prompt})];
     let recent = &turns[turns.len().saturating_sub(TURNS)..];
     for (n, turn) in recent.iter().enumerate() {
         if turn.role == "user" {
@@ -156,8 +177,8 @@ fn answer(message: &Value) -> Option<Answer> {
     (!actions.is_empty() || !text.is_empty()).then_some(Answer { text, actions, calls })
 }
 
-pub async fn ask(url: &str, key: &str, model: &str, turns: &[Turn]) -> Result<Answer, String> {
-    let body = json!({"model": model, "messages": messages(turns), "tools": tools(), "temperature": 0, "max_tokens": 2000});
+pub async fn ask(url: &str, key: &str, model: &str, turns: &[Turn], mine: bool) -> Result<Answer, String> {
+    let body = json!({"model": model, "messages": messages(turns, mine), "tools": tools(mine), "temperature": 0, "max_tokens": 2000});
     let message = say::complete(url, key, &body).await?;
     answer(&message).ok_or_else(|| "answer had no usable tool call or text".into())
 }
@@ -192,7 +213,7 @@ mod tests {
             {"role": "user", "text": "x".repeat(900)},
         ]))
         .unwrap();
-        let sent = messages(&turns);
+        let sent = messages(&turns, false);
         // Prompt, then a "system" turn demoted to assistant text, the one real call, its "ok", the user.
         let roles: Vec<&str> = sent.iter().map(|m| m["role"].as_str().unwrap()).collect();
         assert_eq!(roles, ["system", "assistant", "assistant", "tool", "user"]);

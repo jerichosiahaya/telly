@@ -1,4 +1,5 @@
 mod chat;
+mod mine;
 mod say;
 mod search;
 
@@ -38,6 +39,15 @@ struct Config {
     relay_key: String,
     #[serde(default = "default_relay_model")]
     relay_model: String,
+    /// Composio consumer key, for the owner's own playlists. Empty hides that part.
+    #[serde(default)]
+    composio_key: String,
+    #[serde(default = "default_composio_url")]
+    composio_url: String,
+}
+
+fn default_composio_url() -> String {
+    "https://connect.composio.dev/mcp".into()
 }
 
 fn default_relay_url() -> String {
@@ -85,6 +95,8 @@ fn router(config: Config) -> Router {
         .route("/healthz", get(healthz))
         .route("/", get(|| async { Html(include_str!("../../../web/index.html")) }))
         .route("/icon.svg", get(|| async { ([(CONTENT_TYPE, "image/svg+xml")], include_str!("../../../web/icon.svg")) }))
+        .route("/web/features", get(web_features))
+        .route("/web/mine", post(web_mine))
         .route("/web/send", post(web_send))
         .route("/web/search", post(web_search))
         .route("/web/say", post(web_say))
@@ -223,6 +235,94 @@ async fn youtube(app: &App, query: &str) -> Result<Vec<serde_json::Value>, (Stat
     })
 }
 
+async fn web_features(State(app): State<Arc<App>>) -> Json<serde_json::Value> {
+    Json(json!({"mine": !app.config.composio_key.is_empty()}))
+}
+
+async fn mine_list(app: &App, from: &str, id: Option<&str>) -> Result<Vec<serde_json::Value>, (StatusCode, String)> {
+    let config = &app.config;
+    if config.composio_key.is_empty() {
+        return Err((StatusCode::SERVICE_UNAVAILABLE, "Your lists need composio_key in telly.toml\n".into()));
+    }
+    mine::fetch(&config.composio_url, &config.composio_key, from, id).await.map_err(|e| {
+        eprintln!("composio failed: {e}");
+        let why = if e == "quotaExceeded" { "YouTube's quota for Composio is used up. Try again tomorrow\n" } else { "Couldn't read your YouTube lists\n" };
+        (StatusCode::BAD_GATEWAY, why.into())
+    })
+}
+
+/// Loads the videos into Kodi's playlist, so it carries on by itself.
+async fn play_all(app: &App, videos: &[serde_json::Value]) -> (StatusCode, String) {
+    let items: Vec<serde_json::Value> = videos
+        .iter()
+        .filter_map(|v| telly_resolver::resolve(&format!("https://youtu.be/{}", v["id"].as_str()?)))
+        .map(|id| json!({"file": telly_kodi::youtube_path(&id)}))
+        .collect();
+    if items.is_empty() {
+        return (StatusCode::NOT_FOUND, "Nothing to play there\n".into());
+    }
+    let count = items.len();
+    let kodi = app.config.kodi.as_str();
+    let loaded = async {
+        telly_kodi::call(kodi, "Playlist.Clear", json!({"playlistid": 1})).await?;
+        telly_kodi::call(kodi, "Playlist.Add", json!({"playlistid": 1, "item": items})).await?;
+        telly_kodi::call(kodi, "Player.Open", json!({"item": {"playlistid": 1, "position": 0}})).await
+    };
+    if let Err(e) = loaded.await {
+        return kodi_down(e);
+    }
+    app.queue.lock().unwrap().0.clear();
+    println!("play {count} videos");
+    (StatusCode::OK, format!("Playing {count} videos\n"))
+}
+
+/// The page's "Mine" tab: `{from, id?}` lists, `{from, id?, play: true}` plays the whole list.
+async fn web_mine(State(app): State<Arc<App>>, headers: HeaderMap, body: String) -> Response {
+    if let Err(refused) = from_page(&headers) {
+        return refused.into_response();
+    }
+    let body: serde_json::Value = serde_json::from_str(&body).unwrap_or_default();
+    if too_soon(&app.last_search) {
+        return (StatusCode::TOO_MANY_REQUESTS, "Too fast, try again\n").into_response();
+    }
+    let videos = match mine_list(&app, body["from"].as_str().unwrap_or_default(), body["id"].as_str()).await {
+        Ok(found) => found,
+        Err(failed) => return failed.into_response(),
+    };
+    if body["play"] == true {
+        return play_all(&app, &videos).await.into_response();
+    }
+    Json(videos).into_response()
+}
+
+/// The chat's version: find the list by name, then show or play it. Returns a line and the rows to show.
+async fn mine_chat(app: &App, from: &str, name: Option<&str>, play: bool) -> (String, Vec<serde_json::Value>) {
+    let mut found = match mine_list(app, from, None).await {
+        Ok(found) => found,
+        Err(failed) => return (failed.1, Vec::new()),
+    };
+    if from != "liked" {
+        let Some(name) = name else {
+            return (format!("Your {from}. Which one?"), found);
+        };
+        let wanted = name.to_lowercase();
+        let id = found.iter().find(|l| l["title"].as_str().is_some_and(|t| t.to_lowercase().contains(&wanted))).and_then(|l| l["id"].as_str());
+        let Some(id) = id else {
+            return (format!("I couldn't find \"{name}\" in your {from}. Here they are"), found);
+        };
+        let id = id.to_string();
+        found = match mine_list(app, from, Some(&id)).await {
+            Ok(videos) => videos,
+            Err(failed) => return (failed.1, Vec::new()),
+        };
+    }
+    if play {
+        return (play_all(app, &found).await.1, Vec::new());
+    }
+    let line = if found.is_empty() { "Nothing there" } else { "" };
+    (line.into(), found)
+}
+
 async fn web_say(State(app): State<Arc<App>>, headers: HeaderMap, body: String) -> (StatusCode, String) {
     if let Err(refused) = from_page(&headers) {
         return refused;
@@ -347,7 +447,7 @@ async fn web_chat(State(app): State<Arc<App>>, headers: HeaderMap, body: String)
     if config.relay_key.is_empty() {
         return refuse(StatusCode::SERVICE_UNAVAILABLE, "Chat needs relay_key in telly.toml. Search still works.");
     }
-    let answer = match chat::ask(&config.relay_url, &config.relay_key, &config.relay_model, &turns).await {
+    let answer = match chat::ask(&config.relay_url, &config.relay_key, &config.relay_model, &turns, !config.composio_key.is_empty()).await {
         Ok(answer) => answer,
         Err(e) => {
             eprintln!("relay failed: {e}");
@@ -375,6 +475,11 @@ async fn web_chat(State(app): State<Arc<App>>, headers: HeaderMap, body: String)
                 Ok(found) => videos.extend(found),
                 Err(failed) => lines.push(failed.1),
             },
+            chat::Action::Mine(from, name, play) => {
+                let (line, found) = mine_chat(&app, &from, name.as_deref(), play).await;
+                lines.push(line);
+                videos.extend(found);
+            }
             chat::Action::Suggest(question, found) => {
                 lines.push(question);
                 picks.extend(found.into_iter().map(|p| json!({"label": p.label, "query": p.query})));
@@ -583,7 +688,14 @@ mod tests {
     }
 
     async fn daemon_with_relay(kodi: String, relay: &str, relay_key: &str) -> SocketAddr {
-        let config = Config { token: TOKEN.into(), bind: default_bind(), kodi, youtube_settings: "/nonexistent".into(), relay_url: relay.into(), relay_key: relay_key.into(), relay_model: "m".into() };
+        daemon_from(config(kodi, relay, relay_key)).await
+    }
+
+    fn config(kodi: String, relay: &str, relay_key: &str) -> Config {
+        Config { token: TOKEN.into(), bind: default_bind(), kodi, youtube_settings: "/nonexistent".into(), relay_url: relay.into(), relay_key: relay_key.into(), relay_model: "m".into(), composio_key: String::new(), composio_url: String::new() }
+    }
+
+    async fn daemon_from(config: Config) -> SocketAddr {
         let listener = TcpListener::bind("127.0.0.1:0").await.unwrap();
         let addr = listener.local_addr().unwrap();
         let service = router(config).into_make_service_with_connect_info::<SocketAddr>();
@@ -733,6 +845,68 @@ mod tests {
             assert!(ok.starts_with("HTTP/1.1 200"), "{ok}");
         }
         assert!(calls.recv().await.unwrap().contains("Application.SetMute"));
+    }
+
+    /// Composio's MCP endpoint: a session on initialize, then an event stream per tool call.
+    async fn fake_composio() -> String {
+        let listener = TcpListener::bind("127.0.0.1:0").await.unwrap();
+        let url = format!("http://{}/mcp", listener.local_addr().unwrap());
+        tokio::spawn(async move {
+            loop {
+                let (mut stream, _) = listener.accept().await.unwrap();
+                let mut seen = String::new();
+                let mut buf = [0; 4096];
+                while !seen.ends_with('}') {
+                    let n = stream.read(&mut buf).await.unwrap();
+                    if n == 0 {
+                        break;
+                    }
+                    seen.push_str(&String::from_utf8_lossy(&buf[..n]));
+                }
+                assert!(seen.contains("x-consumer-api-key: ck-test"), "{seen}");
+                let items = if seen.contains("LIST_USER_PLAYLISTS") {
+                    json!([{"id": "PL1", "snippet": {"title": "Jazz Malam"}}])
+                } else {
+                    let video = |id: &str| json!({"snippet": {"title": "Secret title", "videoOwnerChannelTitle": "C", "resourceId": {"videoId": id}}});
+                    json!([video("dQw4w9WgXcQ"), video("eRsGyueVLvQ")])
+                };
+                let body = if seen.contains("tools/call") {
+                    assert!(seen.contains("Mcp-Session-Id: s1"), "{seen}");
+                    let text = json!({"data": {"results": [{"response": {"data": {"items": items}}}]}}).to_string();
+                    format!("event: message\ndata: {}\n\n", json!({"jsonrpc": "2.0", "id": 2, "result": {"content": [{"type": "text", "text": text}]}}))
+                } else {
+                    String::new()
+                };
+                let head = format!("HTTP/1.1 200 OK\r\nMcp-Session-Id: s1\r\nConnection: close\r\nContent-Length: {}\r\n\r\n", body.len());
+                stream.write_all(format!("{head}{body}").as_bytes()).await.unwrap();
+            }
+        });
+        url
+    }
+
+    #[tokio::test]
+    async fn own_lists_are_hidden_without_a_key() {
+        let addr = daemon("127.0.0.1:1".into()).await;
+        let features = request(addr, "GET /web/features HTTP/1.1\r\nHost: t", "").await;
+        assert!(features.ends_with(r#"{"mine":false}"#), "{features}");
+        let reply = request(addr, "POST /web/mine HTTP/1.1\r\nHost: t\r\nContent-Type: application/json", r#"{"from":"liked"}"#).await;
+        assert!(reply.starts_with("HTTP/1.1 503"), "{reply}");
+    }
+
+    #[tokio::test]
+    async fn chat_plays_my_playlist_without_telling_the_relay() {
+        let (kodi, mut calls) = fake_kodi().await;
+        let (relay, mut asked) = relay_calling("my_library", r#"{"from":"playlists","name":"jazz","play":true}"#).await;
+        let addr = daemon_from(Config { composio_key: "ck-test".into(), composio_url: fake_composio().await, ..config(kodi, &relay, "k") }).await;
+        let reply = request(addr, CHAT, r#"{"messages":[{"role":"user","text":"puterin playlist jazz aku"}]}"#).await;
+        assert!(reply.contains("Playing 2 videos") && !reply.contains("ck-test"), "{reply}");
+        let mut sent = String::new();
+        while let Ok(call) = calls.try_recv() {
+            sent += &call;
+        }
+        assert!(sent.contains("Playlist.Add") && sent.contains("dQw4w9WgXcQ") && sent.contains("eRsGyueVLvQ"), "{sent}");
+        let asked = asked.recv().await.unwrap();
+        assert!(asked.contains("my_library") && !asked.contains("Jazz Malam") && !asked.contains("ck-test"), "{asked}");
     }
 
     #[test]

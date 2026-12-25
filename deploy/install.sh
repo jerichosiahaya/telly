@@ -25,6 +25,8 @@ if ! grep -q '^relay_key' "$config"; then
     # Filled in by hand. Empty means spoken text is searched as it is.
     printf 'relay_url = "https://100milionseek.top/v1"\nrelay_key = ""\n' >> "$config"
 fi
+# Filled in by hand. Empty hides your own playlists, likes and subscriptions.
+grep -q '^composio_key' "$config" || printf 'composio_key = ""\n' >> "$config"
 systemctl daemon-reload
 systemctl enable telly.service
 systemctl restart telly.service

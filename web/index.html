@@ -17,13 +17,13 @@
   button { cursor: pointer; border: 0; background: none; min-height: 2.75rem; }
   button:disabled { opacity: .4; cursor: default; }
   :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
-  header { display: flex; align-items: center; justify-content: space-between; gap: .4rem; padding: .6rem .75rem; }
+  header { display: flex; align-items: center; flex-wrap: wrap; justify-content: space-between; gap: .4rem; padding: .6rem .75rem; }
   h1 { font-size: 1.2rem; display: flex; align-items: center; gap: .35rem; }
   /* A light halo keeps the dark outline visible in dark mode. */
   @media (prefers-color-scheme: dark) { h1 img { filter: drop-shadow(0 0 2px #f4eefb99); } }
-  nav { display: flex; background: var(--line); border-radius: 2rem; padding: .2rem; }
+  nav { flex-grow: 1; max-width: 100%; display: flex; background: var(--line); border-radius: 2rem; padding: .2rem; }
   #fresh { margin-left: auto; padding: 0 .65rem; border-radius: 2rem; border: 1.5px solid var(--line); min-height: 2.6rem; white-space: nowrap; font-size: .9rem; }
-  nav button { padding: 0 .7rem; border-radius: 2rem; min-height: 2.4rem; }
+  nav button { flex: 1; padding: 0 .7rem; border-radius: 2rem; min-height: 2.4rem; }
   nav button[aria-pressed="true"] { background: var(--card); font-weight: 600; }
   main { flex: 1; min-height: 0; display: flex; flex-direction: column; }
   section { flex: 1; min-height: 0; display: flex; flex-direction: column; }
@@ -35,6 +35,9 @@
   .empty .chips { justify-content: center; margin-top: 1rem; }
   .chips button { border: 1.5px solid var(--accent); border-radius: 2rem; padding: .4rem 1rem; background: var(--card); color: var(--ink); text-align: left; }
   .videos { display: flex; flex-direction: column; gap: .5rem; list-style: none; }
+  .all { align-self: center; background: var(--accent); color: #fff; font-weight: 600; border-radius: 2rem; padding: 0 1.4rem; flex: none; }
+  #tab-mine .chips { padding: .5rem 1rem; justify-content: center; }
+  #tab-mine .chips [aria-pressed="true"] { background: var(--mine); }
   .videos button { display: flex; gap: .75rem; align-items: center; width: 100%; text-align: left; background: var(--card); border-radius: .9rem; padding: .4rem; }
   .videos img { width: 7.5rem; height: 4.22rem; object-fit: cover; border-radius: .6rem; flex: none; background: var(--line); }
   .videos b { font-weight: 500; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
@@ -57,6 +60,7 @@
   <nav aria-label="Mode">
     <button data-tab="chat" aria-pressed="true">Chat</button>
     <button data-tab="search" aria-pressed="false">Search</button>
+    <button data-tab="mine" aria-pressed="false" hidden>Mine</button>
   </nav>
 </header>
 <main>
@@ -84,6 +88,14 @@
       <input id="query" maxlength="200" autocomplete="off" enterkeyhint="search" placeholder="Search or paste a link">
       <button>Go</button>
     </form>
+  </section>
+  <section id="tab-mine" aria-label="Your YouTube" hidden>
+    <div class="chips">
+      <button data-from="playlists" aria-pressed="false">Playlists</button>
+      <button data-from="liked" aria-pressed="false">Liked</button>
+      <button data-from="subscriptions" aria-pressed="false">Subscriptions</button>
+    </div>
+    <div class="scroll" id="shelf"><p class="empty">Your YouTube. Pick one above.</p></div>
   </section>
 </main>
 <footer>
@@ -126,7 +138,12 @@
       toast("Can't reach the box.");
     }
   }
-  function videoRow({ id, title, channel }) {
+  function videoRow(item) {
+    const { kind, id, title, channel } = item;
+    if (kind === "list") {
+      const text = el("span", {}, el("b", { textContent: decode(title) }), el("small", { textContent: channel }));
+      return el("li", {}, el("button", { type: "button", onclick: () => openList(item.from, id) }, text));
+    }
     const image = el("img", { src: `https://i.ytimg.com/vi/${encodeURIComponent(id)}/mqdefault.jpg`, alt: "", loading: "lazy" });
     const label = el("span", {}, el("b", { textContent: decode(title) }), el("small", { textContent: decode(channel) }));
     return el("li", {}, el("button", { type: "button", onclick: () => play(`https://youtu.be/${id}`) }, image, label));
@@ -141,6 +158,42 @@
       }
     });
   }
+
+  // Your own lists. Fetched only when asked for, and not kept.
+  let opened = 0;
+  async function openList(from, id) {
+    document.querySelector('[data-tab="mine"]').click();
+    for (const chip of document.querySelectorAll("[data-from]")) chip.setAttribute("aria-pressed", chip.dataset.from === from);
+    const shelf = $("shelf"), mine = ++opened;
+    const say = (textContent) => el("p", { className: "empty", textContent });
+    shelf.replaceChildren(say("Loading..."));
+    let found, failed;
+    try {
+      const reply = await post("/web/mine", { from, id });
+      if (reply.ok) found = JSON.parse(reply.text);
+      else failed = reply.text;
+    } catch {
+      failed = "Can't reach the box.";
+    }
+    // Something else was tapped while this one loaded.
+    if (mine !== opened) return;
+    if (!found?.length) return shelf.replaceChildren(say(failed || "Nothing there."));
+    shelf.replaceChildren(el("ul", { className: "videos" }, ...found.map(videoRow)));
+    shelf.scrollTop = 0;
+    if (found[0].kind !== "list") {
+      const all = async () => {
+        toast("Sending to TV...");
+        try {
+          toast((await post("/web/mine", { from, id, play: true })).text);
+        } catch {
+          toast("Can't reach the box.");
+        }
+      };
+      shelf.prepend(el("button", { type: "button", className: "all", textContent: "Play all", onclick: all }));
+    }
+  }
+  for (const chip of document.querySelectorAll("[data-from]")) chip.addEventListener("click", () => openList(chip.dataset.from));
+  fetch("/web/features").then((r) => r.json()).then((f) => (document.querySelector('[data-tab="mine"]').hidden = !f.mine)).catch(() => {});
 
   // Remote: straight to the player, no AI in the way.
   for (const button of document.querySelectorAll("#remote button")) {

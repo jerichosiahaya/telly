@@ -56,7 +56,7 @@ fn intent(content: &str) -> Option<Intent> {
 }
 
 /// A quoted value in a curl config file.
-fn quoted(value: &str) -> String {
+pub fn quoted(value: &str) -> String {
     format!("\"{}\"", value.replace('\\', "\\\\").replace('"', "\\\"").replace(['\r', '\n'], ""))
 }
 
