@@ -1,0 +1,422 @@
+[
+ {
+  "en": {
+   "q": "Which planet is known as the Red Planet?",
+   "options": [
+    "Mars",
+    "Venus",
+    "Jupiter",
+    "Mercury"
+   ]
+  },
+  "id": {
+   "q": "Planet mana yang dijuluki Planet Merah?",
+   "options": [
+    "Mars",
+    "Venus",
+    "Jupiter",
+    "Merkurius"
+   ]
+  },
+  "answer": 0
+ },
+ {
+  "en": {
+   "q": "What is the largest ocean on Earth?",
+   "options": [
+    "Pacific",
+    "Atlantic",
+    "Indian",
+    "Arctic"
+   ]
+  },
+  "id": {
+   "q": "Apa samudra terbesar di Bumi?",
+   "options": [
+    "Pasifik",
+    "Atlantik",
+    "Hindia",
+    "Arktik"
+   ]
+  },
+  "answer": 0
+ },
+ {
+  "en": {
+   "q": "How many players does a football team have on the pitch?",
+   "options": [
+    "11",
+    "10",
+    "9",
+    "12"
+   ]
+  },
+  "id": {
+   "q": "Berapa pemain sepak bola satu tim di lapangan?",
+   "options": [
+    "11",
+    "10",
+    "9",
+    "12"
+   ]
+  },
+  "answer": 0
+ },
+ {
+  "en": {
+   "q": "Which country is home to the Eiffel Tower?",
+   "options": [
+    "France",
+    "Italy",
+    "Spain",
+    "Germany"
+   ]
+  },
+  "id": {
+   "q": "Menara Eiffel ada di negara mana?",
+   "options": [
+    "Prancis",
+    "Italia",
+    "Spanyol",
+    "Jerman"
+   ]
+  },
+  "answer": 0
+ },
+ {
+  "en": {
+   "q": "Which temple in Central Java is the world's largest Buddhist temple?",
+   "options": [
+    "Borobudur",
+    "Prambanan",
+    "Mendut",
+    "Sewu"
+   ]
+  },
+  "id": {
+   "q": "Candi Buddha terbesar di dunia di Jawa Tengah adalah?",
+   "options": [
+    "Borobudur",
+    "Prambanan",
+    "Mendut",
+    "Sewu"
+   ]
+  },
+  "answer": 0
+ },
+ {
+  "en": {
+   "q": "What gas do plants take in to make food?",
+   "options": [
+    "Carbon dioxide",
+    "Oxygen",
+    "Nitrogen",
+    "Helium"
+   ]
+  },
+  "id": {
+   "q": "Gas apa yang diserap tumbuhan untuk membuat makanan?",
+   "options": [
+    "Karbon dioksida",
+    "Oksigen",
+    "Nitrogen",
+    "Helium"
+   ]
+  },
+  "answer": 0
+ },
+ {
+  "en": {
+   "q": "Who painted the Mona Lisa?",
+   "options": [
+    "Leonardo da Vinci",
+    "Michelangelo",
+    "Vincent van Gogh",
+    "Pablo Picasso"
+   ]
+  },
+  "id": {
+   "q": "Siapa pelukis Mona Lisa?",
+   "options": [
+    "Leonardo da Vinci",
+    "Michelangelo",
+    "Vincent van Gogh",
+    "Pablo Picasso"
+   ]
+  },
+  "answer": 0
+ },
+ {
+  "en": {
+   "q": "Which is the fastest land animal?",
+   "options": [
+    "Cheetah",
+    "Lion",
+    "Horse",
+    "Ostrich"
+   ]
+  },
+  "id": {
+   "q": "Hewan darat apa yang paling cepat?",
+   "options": [
+    "Cheetah",
+    "Singa",
+    "Kuda",
+    "Burung unta"
+   ]
+  },
+  "answer": 0
+ },
+ {
+  "en": {
+   "q": "What is tempeh made from?",
+   "options": [
+    "Soybeans",
+    "Rice",
+    "Corn",
+    "Coconut"
+   ]
+  },
+  "id": {
+   "q": "Tempe dibuat dari apa?",
+   "options": [
+    "Kedelai",
+    "Beras",
+    "Jagung",
+    "Kelapa"
+   ]
+  },
+  "answer": 0
+ },
+ {
+  "en": {
+   "q": "How many strings does a standard violin have?",
+   "options": [
+    "4",
+    "5",
+    "6",
+    "3"
+   ]
+  },
+  "id": {
+   "q": "Berapa jumlah senar biola standar?",
+   "options": [
+    "4",
+    "5",
+    "6",
+    "3"
+   ]
+  },
+  "answer": 0
+ },
+ {
+  "en": {
+   "q": "What is the capital of Japan?",
+   "options": [
+    "Tokyo",
+    "Osaka",
+    "Kyoto",
+    "Nagoya"
+   ]
+  },
+  "id": {
+   "q": "Apa ibu kota Jepang?",
+   "options": [
+    "Tokyo",
+    "Osaka",
+    "Kyoto",
+    "Nagoya"
+   ]
+  },
+  "answer": 0
+ },
+ {
+  "en": {
+   "q": "In which year did Indonesia declare independence?",
+   "options": [
+    "1945",
+    "1949",
+    "1950",
+    "1928"
+   ]
+  },
+  "id": {
+   "q": "Tahun berapa Indonesia memproklamasikan kemerdekaan?",
+   "options": [
+    "1945",
+    "1949",
+    "1950",
+    "1928"
+   ]
+  },
+  "answer": 0
+ },
+ {
+  "en": {
+   "q": "Which ship sinks in the 1997 film by James Cameron?",
+   "options": [
+    "Titanic",
+    "Lusitania",
+    "Poseidon",
+    "Britannic"
+   ]
+  },
+  "id": {
+   "q": "Kapal apa yang tenggelam di film James Cameron tahun 1997?",
+   "options": [
+    "Titanic",
+    "Lusitania",
+    "Poseidon",
+    "Britannic"
+   ]
+  },
+  "answer": 0
+ },
+ {
+  "en": {
+   "q": "What is the hardest natural substance?",
+   "options": [
+    "Diamond",
+    "Iron",
+    "Gold",
+    "Quartz"
+   ]
+  },
+  "id": {
+   "q": "Apa zat alami yang paling keras?",
+   "options": [
+    "Berlian",
+    "Besi",
+    "Emas",
+    "Kuarsa"
+   ]
+  },
+  "answer": 0
+ },
+ {
+  "en": {
+   "q": "How many legs does a spider have?",
+   "options": [
+    "8",
+    "6",
+    "10",
+    "12"
+   ]
+  },
+  "id": {
+   "q": "Berapa jumlah kaki laba-laba?",
+   "options": [
+    "8",
+    "6",
+    "10",
+    "12"
+   ]
+  },
+  "answer": 0
+ },
+ {
+  "en": {
+   "q": "Which school does Harry Potter go to?",
+   "options": [
+    "Hogwarts",
+    "Durmstrang",
+    "Beauxbatons",
+    "Ilvermorny"
+   ]
+  },
+  "id": {
+   "q": "Harry Potter bersekolah di mana?",
+   "options": [
+    "Hogwarts",
+    "Durmstrang",
+    "Beauxbatons",
+    "Ilvermorny"
+   ]
+  },
+  "answer": 0
+ },
+ {
+  "en": {
+   "q": "On which island is Mount Bromo?",
+   "options": [
+    "Java",
+    "Bali",
+    "Sumatra",
+    "Lombok"
+   ]
+  },
+  "id": {
+   "q": "Gunung Bromo ada di pulau apa?",
+   "options": [
+    "Jawa",
+    "Bali",
+    "Sumatra",
+    "Lombok"
+   ]
+  },
+  "answer": 0
+ },
+ {
+  "en": {
+   "q": "Who was the first person to walk on the Moon?",
+   "options": [
+    "Neil Armstrong",
+    "Buzz Aldrin",
+    "Yuri Gagarin",
+    "John Glenn"
+   ]
+  },
+  "id": {
+   "q": "Siapa orang pertama yang berjalan di Bulan?",
+   "options": [
+    "Neil Armstrong",
+    "Buzz Aldrin",
+    "Yuri Gagarin",
+    "John Glenn"
+   ]
+  },
+  "answer": 0
+ },
+ {
+  "en": {
+   "q": "Which band recorded Bohemian Rhapsody?",
+   "options": [
+    "Queen",
+    "The Beatles",
+    "ABBA",
+    "Led Zeppelin"
+   ]
+  },
+  "id": {
+   "q": "Band apa yang merekam Bohemian Rhapsody?",
+   "options": [
+    "Queen",
+    "The Beatles",
+    "ABBA",
+    "Led Zeppelin"
+   ]
+  },
+  "answer": 0
+ },
+ {
+  "en": {
+   "q": "What do bees make?",
+   "options": [
+    "Honey",
+    "Milk",
+    "Silk",
+    "Sugar"
+   ]
+  },
+  "id": {
+   "q": "Lebah menghasilkan apa?",
+   "options": [
+    "Madu",
+    "Susu",
+    "Sutra",
+    "Gula"
+   ]
+  },
+  "answer": 0
+ }
+]

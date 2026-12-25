@@ -179,7 +179,7 @@ fn answer(message: &Value) -> Option<Answer> {
 
 pub async fn ask(url: &str, key: &str, model: &str, turns: &[Turn], mine: bool) -> Result<Answer, String> {
     let body = json!({"model": model, "messages": messages(turns, mine), "tools": tools(mine), "temperature": 0, "max_tokens": 2000});
-    let message = say::complete(url, key, &body).await?;
+    let message = say::complete(url, key, &body, 30).await?;
     answer(&message).ok_or_else(|| "answer had no usable tool call or text".into())
 }
 

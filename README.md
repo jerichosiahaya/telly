@@ -48,6 +48,7 @@ If you have ever lost a whole evening to "it should only take five minutes", thi
 - **🧸 A matching skin.** A light, cozy look for Kodi, with a smiling mascot.
 - **🍿 YouTube, Netflix and Prime Video in one menu.** The last two are optional, need your own subscription, and show up
   once their add-ons are installed. *(Prime Video plays on my box; Netflix isn't confirmed yet.)*
+- **🎮 Games for two.** Pong and Trivia Buzzer, with your phones as controllers. [Telly Games](games/README.md).
 - **🪶 Tuned for a weak box.** The settings that keep Kodi usable with 800 MB of RAM, and fixes for the problems I hit.
   [Box setup](docs/box-setup.md).
 
@@ -78,6 +79,7 @@ phone browser ──► server (on the box) ──► Kodi + skin ──► YouT
 |---|---|---|
 | [`server/`](server/README.md) | A small Rust program and the web page it serves | use Telly, change the page, add a button |
 | [`skin/`](skin/README.md) | The Kodi skin: our changes to Confluence, and a script that builds it | change how the TV looks |
+| [`games/`](games/README.md) | A Kodi add-on with two-player games | play Pong or trivia, or add a game |
 | [`docs/`](docs/) | [Box setup](docs/box-setup.md), [phone sharing](docs/http-shortcuts.md) and screenshots | start from an empty USB stick, or share from the YouTube app |
 
 The server and skin are independent: use the server with any skin, or the skin without the server.

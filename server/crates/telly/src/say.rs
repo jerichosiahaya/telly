@@ -70,14 +70,14 @@ fn curl_config(url: &str, key: &str, body: &Value) -> String {
     )
 }
 
-/// One chat completion; returns the model's message.
-pub async fn complete(url: &str, key: &str, body: &Value) -> Result<Value, String> {
+/// One chat completion within `seconds`; returns the model's message.
+pub async fn complete(url: &str, key: &str, body: &Value, seconds: u32) -> Result<Value, String> {
     // The key must not cross the internet in the clear.
     if !url.starts_with("https://") && !url.starts_with("http://127.0.0.1:") {
         return Err("relay_url must start with https://".into());
     }
     let mut curl = Command::new("curl")
-        .args(["--silent", "--max-time", "30", "--config", "-"])
+        .args(["--silent", "--max-time", &seconds.to_string(), "--config", "-"])
         .stdin(Stdio::piped())
         .stdout(Stdio::piped())
         .kill_on_drop(true)
@@ -105,7 +105,7 @@ pub async fn ask(url: &str, key: &str, model: &str, text: &str) -> Result<Intent
         "temperature": 0,
         "max_tokens": 1000,
     });
-    let message = complete(url, key, &body).await?;
+    let message = complete(url, key, &body, 30).await?;
     let content = message["content"].as_str().ok_or("reply had no text")?;
     intent(content).ok_or_else(|| "answer was not a command or a search".into())
 }

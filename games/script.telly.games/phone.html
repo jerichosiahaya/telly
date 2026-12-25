@@ -1,0 +1,113 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<title>Telly Games</title>
+<style>
+  :root { --bg: #fff6e9; --card: #fff; --ink: #3b2f4a; --p: #ff7a68; }
+  * { box-sizing: border-box; margin: 0; }
+  [hidden] { display: none !important; }
+  body { font: 1.1rem/1.4 system-ui, sans-serif; background: var(--bg); color: var(--ink); height: 100dvh; display: flex; flex-direction: column; padding: 1rem 1rem max(1rem, env(safe-area-inset-bottom)); gap: 1rem; user-select: none; -webkit-user-select: none; overscroll-behavior: none; }
+  body.second { --p: #2f7a70; }
+  header { display: flex; justify-content: space-between; font-weight: 700; }
+  #text { text-align: center; font-size: 1.5rem; font-weight: 600; }
+  button { font: inherit; font-weight: 700; color: var(--ink); background: var(--card); border: 3px solid var(--p); border-radius: 1.2rem; min-height: 4rem; padding: .5rem 1rem; touch-action: manipulation; }
+  button:active { background: #ffe0da; }
+  #join, #again { margin: auto; padding: 0 2.5rem; font-size: 1.5rem; }
+  #buzz { flex: 1; border-radius: 3rem; background: var(--p); color: #fff; font-size: 3.5rem; }
+  #options { flex: 1; display: grid; gap: .8rem; }
+  #paddle { flex: 1; background: var(--card); border: 3px solid var(--p); border-radius: 1.2rem; position: relative; touch-action: none; }
+  #grip { position: absolute; left: 10%; right: 10%; height: 5rem; top: calc(50% - 2.5rem); border-radius: 1rem; background: var(--p); pointer-events: none; }
+</style>
+</head>
+<body>
+<header><span>Telly Games</span><span id="who"></span></header>
+<p id="text" role="status">Two players, two phones</p>
+<button id="join">Join</button>
+<button id="buzz" hidden>BUZZ</button>
+<div id="options" hidden></div>
+<div id="paddle" aria-label="Slide to move your paddle" hidden><div id="grip"></div></div>
+<button id="again" hidden>Play again</button>
+<script>
+  const $ = (id) => document.getElementById(id);
+  let key = null, y = null, sentY = null, tap = null, ping = 0, view = {};
+
+  async function post(path, body) {
+    const reply = await fetch(path, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body), signal: AbortSignal.timeout(4000) });
+    if (!reply.ok) throw new Error(reply.status);
+    return reply.json();
+  }
+  function show(next) {
+    const before = view;
+    view = next;
+    $("text").textContent = next.text || next.error || "";
+    for (const id of ["join", "buzz", "options", "paddle", "again"]) $(id).hidden = true;
+    const part = { join: "join", buzz: "buzz", options: "options", paddle: "paddle", over: "again" }[next.show];
+    if (part) $(part).hidden = false;
+    // Rebuilt only for a new question, so a tap never lands on a button that just moved.
+    if (next.show === "options" && (before.show !== "options" || before.n !== next.n)) {
+      $("options").replaceChildren(...next.options.map((label, i) => {
+        const button = document.createElement("button");
+        button.textContent = `${"ABCD"[i]}. ${label}`;
+        button.onclick = () => (tap = { n: next.n, pick: i });
+        return button;
+      }));
+    }
+  }
+  const wait = (ms) => new Promise((done) => setTimeout(done, ms));
+
+  // One request at a time, always with the newest position: a slow network drops old moves instead of queueing them.
+  async function talk() {
+    let last = 0;
+    while (key) {
+      const moved = view.show === "paddle" && y !== sentY;
+      if (!moved && !tap && performance.now() - last < (view.show === "paddle" ? 500 : 200)) {
+        await wait(8);
+        continue;
+      }
+      const message = { key, ping, ...tap };
+      if (view.show === "paddle" && y !== null) message.y = sentY = y;
+      tap = null;
+      last = performance.now();
+      try {
+        const reply = await post("/play", message);
+        ping = Math.round(ping ? ping * 0.8 + (performance.now() - last) * 0.2 : performance.now() - last);
+        if (reply.error) {
+          key = null;
+          show({ show: "join", text: reply.error });
+        } else show(reply);
+      } catch {
+        $("text").textContent = "Can't reach the TV. Are the games still open?";
+        await wait(1000);
+      }
+      const rest = 25 - (performance.now() - last);
+      if (rest > 0) await wait(rest);
+    }
+  }
+  $("join").onclick = async () => {
+    try {
+      const reply = await post("/join", {});
+      if (reply.error) return ($("text").textContent = reply.error);
+      key = reply.key;
+      $("who").textContent = `Player ${reply.seat + 1}`;
+      document.body.classList.toggle("second", reply.seat === 1);
+      show({ show: "wait", text: "You're in!" });
+      talk();
+    } catch {
+      $("text").textContent = "Can't reach the TV. Are the games still open?";
+    }
+  };
+  // pointerdown, not click: it fires as the finger lands.
+  $("buzz").onpointerdown = () => (tap = { n: view.n, buzz: true });
+  $("again").onclick = () => (tap = { n: view.n, again: true });
+  const slide = (event) => {
+    const pad = $("paddle").getBoundingClientRect(), grip = $("grip").offsetHeight;
+    y = Math.min(1, Math.max(0, (event.clientY - pad.top - grip / 2) / (pad.height - grip)));
+    $("grip").style.top = `${y * (pad.height - grip)}px`;
+  };
+  $("paddle").onpointerdown = (event) => { $("paddle").setPointerCapture(event.pointerId); slide(event); };
+  $("paddle").onpointermove = (event) => event.pointerType === "mouse" && !event.buttons || slide(event);
+</script>
+</body>
+</html>

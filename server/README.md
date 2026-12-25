@@ -19,6 +19,7 @@ it on standard input, so they never show in the process list, the page or the lo
 | `crates/telly/src/chat.rs` | The chat: its instructions and the tools the AI may call |
 | `crates/telly/src/search.rs` | YouTube search |
 | `crates/telly/src/mine.rs` | Your own playlists, likes and subscriptions, through Composio |
+| `crates/telly/src/trivia.rs` | Questions for the [trivia game](../games/README.md), written ahead of time |
 | `crates/telly/src/say.rs` | One-sentence voice endpoint, and the shared relay call |
 | `crates/kodi/` | The Kodi JSON-RPC client |
 | `crates/resolver/` | Finds the YouTube video in whatever text was shared |
@@ -55,6 +56,7 @@ They live on the box in `/storage/.config/telly.toml` ([example](deploy/telly.ex
 | `youtube_settings` | the add-on's `settings.xml` | Where the YouTube API key is read from |
 | `relay_url`, `relay_key`, `relay_model` | key empty | The AI for the chat |
 | `composio_key` | empty | Your own YouTube lists |
+| `trivia_file` | `/storage/telly/trivia.json` | Where trivia questions wait |
 
 ### Chat (optional)
 
@@ -78,6 +80,7 @@ the page can then see these lists; their names are not sent to the AI relay.
 | `POST /web/chat` | `{"messages": [...]}` or `{"pick": "..."}` | One chat turn |
 | `POST /web/control` | `{"action": "pause"}` | Remote buttons: see `CONTROLS` in `chat.rs` and `KEYS` in `main.rs` |
 | `POST /web/mine` | `{"from": "playlists"}` | Your lists. Add `id` to open one, `"play": true` to play it |
+| `POST /web/trivia` | `{}` | Up to 10 trivia questions, each given out once |
 
 The `/web/` requests need no token. They only accept home addresses and `Content-Type: application/json`, which
 keeps other websites from driving your TV.

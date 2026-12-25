@@ -2,6 +2,7 @@ mod chat;
 mod mine;
 mod say;
 mod search;
+mod trivia;
 
 use axum::{
     extract::{ConnectInfo, DefaultBodyLimit, Request, State},
@@ -18,7 +19,10 @@ use serde::Deserialize;
 use serde_json::json;
 use std::{
     net::{IpAddr, SocketAddr},
-    sync::{Arc, Mutex},
+    sync::{
+        atomic::{AtomicBool, Ordering::Relaxed},
+        Arc, Mutex,
+    },
     time::{Duration, Instant},
 };
 
@@ -44,6 +48,13 @@ struct Config {
     composio_key: String,
     #[serde(default = "default_composio_url")]
     composio_url: String,
+    /// Where the trivia questions wait.
+    #[serde(default = "default_trivia_file")]
+    trivia_file: String,
+}
+
+fn default_trivia_file() -> String {
+    "/storage/telly/trivia.json".into()
 }
 
 fn default_composio_url() -> String {
@@ -77,12 +88,16 @@ struct App {
     last_say: Mutex<Option<Instant>>,
     /// The videos of the last spoken search and the one playing, for "next" and "previous".
     queue: Mutex<(Vec<String>, usize)>,
+    trivia: Mutex<trivia::Store>,
+    writing_trivia: AtomicBool,
 }
 
 const SEND_GAP: Duration = Duration::from_secs(1);
 
 fn router(config: Config) -> Router {
     let app = Arc::new(App {
+        trivia: Mutex::new(trivia::Store::load(&config.trivia_file)),
+        writing_trivia: AtomicBool::new(false),
         config,
         last_send: Mutex::new(None),
         last_search: Mutex::new(None),
@@ -101,6 +116,7 @@ fn router(config: Config) -> Router {
         .route("/web/search", post(web_search))
         .route("/web/say", post(web_say))
         .route("/web/control", post(web_control))
+        .route("/web/trivia", post(web_trivia))
         .route("/web/chat", post(web_chat).layer(DefaultBodyLimit::max(16 * 1024)))
         .layer(middleware::from_fn(lan_only))
         .layer(DefaultBodyLimit::max(4 * 1024))
@@ -491,6 +507,52 @@ async fn web_chat(State(app): State<Arc<App>>, headers: HeaderMap, body: String)
     Json(json!({"reply": lines.join("\n"), "picks": picks, "videos": videos, "calls": answer.calls})).into_response()
 }
 
+/// Questions for the trivia game: whatever is ready, at once. New ones are written in the background.
+async fn web_trivia(State(app): State<Arc<App>>, headers: HeaderMap) -> Response {
+    if let Err(refused) = from_page(&headers) {
+        return refused.into_response();
+    }
+    let (questions, low) = {
+        let mut store = app.trivia.lock().unwrap();
+        let questions = store.take(10);
+        if !questions.is_empty() {
+            store.save(&app.config.trivia_file);
+        }
+        (questions, store.is_low())
+    };
+    if low && !app.config.relay_key.is_empty() && !app.writing_trivia.swap(true, Relaxed) {
+        tokio::spawn(refill_trivia(app));
+    }
+    Json(questions).into_response()
+}
+
+async fn refill_trivia(app: Arc<App>) {
+    let config = &app.config;
+    // Bounded, in case the relay only repeats itself.
+    for _ in 0..12 {
+        if !app.trivia.lock().unwrap().is_low() {
+            break;
+        }
+        let topic = app.trivia.lock().unwrap().next_topic();
+        match trivia::write(&config.relay_url, &config.relay_key, &config.relay_model, topic).await {
+            Ok(questions) => {
+                let mut store = app.trivia.lock().unwrap();
+                println!("trivia: {} questions about {topic}", questions.len());
+                store.add(questions);
+                store.save(&config.trivia_file);
+            }
+            // The next game asks again.
+            Err(e) => {
+                eprintln!("trivia failed: {e}");
+                break;
+            }
+        }
+        // Easy on a free relay.
+        tokio::time::sleep(Duration::from_secs(5)).await;
+    }
+    app.writing_trivia.store(false, Relaxed);
+}
+
 /// The arrow pad and its neighbours, as Kodi's own input actions.
 const KEYS: [(&str, &str); 8] = [
     ("up", "Input.Up"),
@@ -725,7 +787,7 @@ mod tests {
     }
 
     fn config(kodi: String, relay: &str, relay_key: &str) -> Config {
-        Config { token: TOKEN.into(), bind: default_bind(), kodi, youtube_settings: "/nonexistent".into(), relay_url: relay.into(), relay_key: relay_key.into(), relay_model: "m".into(), composio_key: String::new(), composio_url: String::new() }
+        Config { token: TOKEN.into(), bind: default_bind(), kodi, youtube_settings: "/nonexistent".into(), relay_url: relay.into(), relay_key: relay_key.into(), relay_model: "m".into(), composio_key: String::new(), composio_url: String::new(), trivia_file: "/nonexistent/trivia".into() }
     }
 
     async fn daemon_from(config: Config) -> SocketAddr {
@@ -951,6 +1013,29 @@ mod tests {
         assert!(sent.contains("Playlist.Add") && sent.contains("dQw4w9WgXcQ") && sent.contains("eRsGyueVLvQ"), "{sent}");
         let asked = asked.recv().await.unwrap();
         assert!(asked.contains("my_library") && !asked.contains("Jazz Malam") && !asked.contains("ck-test"), "{asked}");
+    }
+
+    #[tokio::test]
+    async fn trivia_is_written_ahead_and_served_once() {
+        let (relay, mut asked) = fake_relay(&json!([trivia::tests::sample("Which planet is red?")]).to_string()).await;
+        let file = std::env::temp_dir().join(format!("telly-trivia-{}.json", std::process::id()));
+        let file = file.to_str().unwrap().to_string();
+        let addr = daemon_from(Config { trivia_file: file.clone(), ..config("127.0.0.1:1".into(), &relay, "k") }).await;
+        let get = || request(addr, "POST /web/trivia HTTP/1.1\r\nHost: t\r\nContent-Type: application/json", "{}");
+        let first = get().await;
+        assert!(first.starts_with("HTTP/1.1 200") && first.ends_with("[]"), "{first}");
+        assert!(!asked.recv().await.unwrap().contains(TOKEN));
+        for _ in 0..50 {
+            if std::path::Path::new(&file).exists() {
+                break;
+            }
+            tokio::time::sleep(Duration::from_millis(20)).await;
+        }
+        assert!(get().await.contains("Which planet is red?"));
+        assert!(get().await.ends_with("[]"));
+        std::fs::remove_file(file).unwrap();
+        let cross = request(addr, "POST /web/trivia HTTP/1.1\r\nHost: t\r\nContent-Type: text/plain", "").await;
+        assert!(cross.starts_with("HTTP/1.1 415"), "{cross}");
     }
 
     #[test]

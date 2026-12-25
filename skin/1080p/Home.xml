@@ -47,22 +47,22 @@
 		</control>
 		<control type="list" id="9000">
 			<left>110</left>
-			<top>241</top>
+			<top>243</top>
 			<width>720</width>
-			<height>749</height>
+			<height>744</height>
 			<onup>9000</onup>
 			<ondown>9000</ondown>
 			<onleft>9000</onleft>
 			<onright condition="Player.HasMedia">9100</onright>
 			<orientation>vertical</orientation>
 			<scrolltime>0</scrolltime>
-			<itemlayout width="720" height="107">
-					<control type="image"><left>36</left><top>26</top><width>56</width><height>56</height><aspectratio>keep</aspectratio><texture>$INFO[ListItem.Icon]</texture></control>
-					<control type="label"><left>124</left><top>4</top><width>570</width><height>99</height><font>font_MainMenu</font><textcolor>white</textcolor><aligny>center</aligny><label>$INFO[ListItem.Label]</label></control>
+			<itemlayout width="720" height="93">
+					<control type="image"><left>36</left><top>19</top><width>56</width><height>56</height><aspectratio>keep</aspectratio><texture>$INFO[ListItem.Icon]</texture></control>
+					<control type="label"><left>124</left><top>4</top><width>570</width><height>85</height><font>font_MainMenu</font><textcolor>white</textcolor><aligny>center</aligny><label>$INFO[ListItem.Label]</label></control>
 			</itemlayout>
-			<focusedlayout width="720" height="107">
-					<control type="image"><left>0</left><top>4</top><width>720</width><height>99</height><texture border="20" colordiffuse="$VAR[SeasonPill]">pill-white.png</texture><visible>Control.HasFocus(9000)</visible></control><control type="image"><left>36</left><top>26</top><width>56</width><height>56</height><aspectratio>keep</aspectratio><texture>$INFO[ListItem.Icon]</texture></control>
-					<control type="label"><left>124</left><top>4</top><width>570</width><height>99</height><font>font_MainMenu</font><textcolor>white</textcolor><aligny>center</aligny><label>$INFO[ListItem.Label]</label></control>
+			<focusedlayout width="720" height="93">
+					<control type="image"><left>0</left><top>4</top><width>720</width><height>85</height><texture border="20" colordiffuse="$VAR[SeasonPill]">pill-white.png</texture><visible>Control.HasFocus(9000)</visible></control><control type="image"><left>36</left><top>19</top><width>56</width><height>56</height><aspectratio>keep</aspectratio><texture>$INFO[ListItem.Icon]</texture></control>
+					<control type="label"><left>124</left><top>4</top><width>570</width><height>85</height><font>font_MainMenu</font><textcolor>white</textcolor><aligny>center</aligny><label>$INFO[ListItem.Label]</label></control>
 			</focusedlayout>
 			<content>
 					<item id="1">
@@ -81,6 +81,12 @@
 						<icon>icon_video.png</icon>
 						<onclick>ActivateWindow(Videos,plugin://plugin.video.amazon-test/,return)</onclick>
 						<visible>System.AddonIsEnabled(plugin.video.amazon-test)</visible>
+					</item>
+					<item id="8">
+						<label>Games</label>
+						<icon>icon_games.png</icon>
+						<onclick>RunScript(script.telly.games)</onclick>
+						<visible>System.AddonIsEnabled(script.telly.games)</visible>
 					</item>
 					<item id="2">
 						<label>$LOCALIZE[3]</label>
