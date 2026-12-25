@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="web/icon.svg" alt="Telly, a smiling little TV" width="160">
+  <img src="server/web/icon.svg" alt="Telly, a smiling little TV" width="160">
 </p>
 
 <h1 align="center">Telly</h1>
@@ -35,14 +35,39 @@ If you have ever lost a whole evening to "it should only take five minutes", thi
   *"puterin dari playlist aku"*. *(Needs a Composio key, see below.)*
 - **🎮 Remote.** Arrows, OK, Back, Home and Menu, like the remote you just lost in the sofa.
 - **⏯️ Remote row.** Previous, pause, play, next, mute and volume, always at the bottom. No AI, no waiting.
+- **🧸 A matching TV skin.** Optional: a light, cozy look for Kodi, with a smiling mascot.
 - **📲 Share from your phone.** Send a link from the YouTube app's Share menu with HTTP Shortcuts.
   [Setup steps](docs/http-shortcuts.md).
 
-It's written in Rust, the whole program is under 2 MB, and the page is plain HTML with no frameworks.
+The web page works in any phone's browser, iPhone included, so there is no app to install.
+
+## The skin
+
+<!-- screenshots -->
+
+Cream background, sage panels, and a peach pill that always shows where the remote is. The mascot smiles when
+something plays and dozes off when nobody is around. [How to build it, install it and switch back](skin/README.md).
+
+## What's inside
+
+```
+phone browser ──► server (on the box) ──► Kodi ──► YouTube add-on ──► TV
+                     ├─► YouTube search
+                     ├─► AI relay (optional, for chat)
+                     └─► Composio (optional, for your own playlists)
+```
+
+| Folder | What it is | Start here if you want to |
+|---|---|---|
+| [`server/`](server/README.md) | A small Rust program and the web page it serves | use Telly, change the page, add a button |
+| [`skin/`](skin/README.md) | The Kodi skin: our changes to Confluence, and a script that builds it | change how the TV looks |
+| [`docs/`](docs/) | Phone sharing guide and screenshots | share straight from the YouTube app |
+
+The two parts are independent: use the server with any skin, or the skin without the server.
 
 ## What you need
 
-- An **aarch64 box running LibreELEC**, with SSH on. I use an Amlogic S905L with about 800 MB of RAM.
+- An **aarch64 box running LibreELEC 12** (Kodi 21), with SSH on. I use an Amlogic S905L with about 800 MB of RAM.
 - The **YouTube add-on** (`plugin.video.youtube`) set up with [your own API key](https://github.com/anxdpanic/plugin.video.youtube/issues/1095).
 - Kodi's **"allow remote control from applications on this system"** turned on.
 - A computer with **Rust**, to build and install it once. After that the computer can stay off.
@@ -50,56 +75,30 @@ It's written in Rust, the whole program is under 2 MB, and the page is plain HTM
 ## Install
 
 ```sh
+git clone https://github.com/jerichosiahaya/telly && cd telly
 rustup target add aarch64-unknown-linux-musl
-deploy/install.sh root@<box-ip>    # build, copy, start, health check
+server/deploy/install.sh root@<box-ip>    # build, copy, start, health check
 ```
 
 Then open `http://<box-ip>:8765/` on any phone on your Wi-Fi. A video can take half a minute to start on a
 slow box, so give it a moment.
 
-**Tip:** reserve the box's IP in your router, then print it as a QR code and stick it by the TV for guests.
+**Tip:** reserve the box's IP in your router so the address stays the same.
 
-## Turn on the chat (optional)
-
-Telly talks to any OpenAI-compatible endpoint that supports tool calls. Set `relay_url`, `relay_key` and, if
-needed, `relay_model` in `/storage/.config/telly.toml` on the box
-([example](deploy/telly.example.toml)), then run `systemctl restart telly`.
-
-Without a key, search, the remote and link sharing still work.
-
-## Show your own YouTube (optional)
-
-Connect your YouTube account in [Composio](https://composio.dev), then set `composio_key` (your consumer key)
-in `/storage/.config/telly.toml` on the box and run `systemctl restart telly`. Telly only reads. Without a key
-the Mine tab stays hidden. Each list shows its first 25 to 50 entries.
-
-Anyone on your Wi-Fi who opens the page can then see these lists. Their names are not sent to the AI relay.
+Want more? [Turn on chat](server/README.md#chat-optional), [show your own playlists](server/README.md#your-own-youtube-optional),
+[share from the YouTube app](docs/http-shortcuts.md) or [install the skin](skin/README.md).
 
 ## Good to know
 
 - **It's for your home network.** The web page needs no password, so **anyone on your Wi-Fi can use it**.
   Outside addresses and requests from other websites are refused. It's plain HTTP, so don't expose it to the internet.
 - **What the AI sees:** your chat messages and its own earlier choices, and nothing else from the box. Whoever runs
-  the relay can read them, so don't type secrets.
+  the relay can read them, so don't type secrets. Telly itself keeps no chat history.
 - **Search uses your YouTube API quota,** which the add-on shares.
-- **YouTube only for now:** single videos, no playlist or direct video links.
-
-## For developers
-
-```sh
-cargo test
-```
-
-`POST /api/send` takes `Authorization: Bearer <token>` and either `{"text": "..."}` or the shared text itself.
-The token is generated on the box, in `/storage/.config/telly.toml`. `GET /healthz` needs no token.
-
-To remove Telly from the box:
-
-```sh
-systemctl disable --now telly
-rm -r /storage/telly /storage/.config/telly.toml /storage/.config/system.d/telly.service
-```
+- **YouTube only for now.** A pasted link has to be a single video.
 
 ## License
 
-[MIT](LICENSE). Borrow it, tweak it, give your own TV a face.
+The server, web page and docs are [MIT](LICENSE). The skin is based on Kodi's Confluence, so `skin/` is
+[GPL v2](skin/LICENSE), and its Nunito font is under the [Open Font License](skin/fonts/OFL.txt).
+Borrow it, tweak it, give your own TV a face.

@@ -1,7 +1,7 @@
 #!/bin/sh
-# Build Telly and install it on the box: deploy/install.sh root@<box-ip>
+# Build Telly and install it on the box: server/deploy/install.sh root@<box-ip>
 set -eu
-box=${1:?usage: deploy/install.sh root@<box-ip>}
+box=${1:?usage: server/deploy/install.sh root@<box-ip>}
 cd "$(dirname "$0")/.."
 cargo build --release --target aarch64-unknown-linux-musl
 ssh "$box" 'mkdir -p /storage/telly /storage/.config/system.d'

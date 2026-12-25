@@ -1,6 +1,9 @@
-/target
+target/
+skin/out/
+skin/src/
+__pycache__/
 
-# Secrets and local config. Only deploy/telly.example.toml (placeholder) is tracked.
+# Secrets and local config. Only server/deploy/telly.example.toml (placeholder) is tracked.
 telly.toml
 .env
 .env.*
