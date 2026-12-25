@@ -19,7 +19,7 @@ CREAM, SAGE, SAGE_DARK, PEACH, CORAL, INK = "#fff6e9", "#dceadf", "#a9c9b8", "#f
 # Confluence's colour names, kept so its 99 files need no edit. "white" is its normal text colour.
 COLORS = {
     "white": INK, "grey": "#5d5170", "grey2": "#75698a", "grey3": "#94899f", "black": INK,
-    "blue": "#2f7a70", "selected": "#c2452f", "invalid": "#d02020", "cream": CREAM,
+    "blue": "#2f7a70", "selected": "#c2452f", "invalid": "#d02020", "orange": "#c2452f", "green": "#2f7a70", "red": "#d02020", "cream": CREAM,
 }
 
 # Images redrawn as flat shapes: name -> (colour, corner radius).
@@ -29,9 +29,9 @@ SHAPES = {
     "StackFO": (PEACH, 5), "VideoWindowFO": (PEACH, 2), "SubMenuBack-MiddleFO": (PEACH, 5), "HomeSubFO": (PEACH, 5),
     "KeyboardCornerBottom": (PEACH, 20), "KeyboardCornerTop": (PEACH, 20),
     "KeyboardCornerBottomNF": ("#ffffff99", 20), "KeyboardCornerTopNF": ("#ffffff99", 20), "KeyboardEditArea": ("white", 10),
-    "button-nofocus": ("#ffffff99", 5), "black-back2": (SAGE_DARK, 3), "HomeSubNF": (SAGE, 5), "ThumbBorder": ("none", 0),
-    "DialogBack": (SAGE, 20), "DialogBack2": (SAGE, 20), "RecentAddedBack": (SAGE, 12), "MediaItemDetailBG": (SAGE_DARK, 8),
-    "black-back": (SAGE, 0), "HomeNowPlayingBack": (CREAM, 0), "MediaBladeSub": (SAGE, 0), "InfoMessagePanel": (SAGE, 12),
+    "button-nofocus": ("#ffffff99", 5), "black-back2": ("#eef5ee", 3), "HomeSubNF": (SAGE, 5), "ThumbBorder": ("none", 0),
+    "DialogBack": (SAGE, 20), "DialogBack2": (SAGE, 20), "RecentAddedBack": (SAGE, 12), 
+    "black-back": ("#fff6e9d8", 0), "HomeNowPlayingBack": (CREAM, 0), "MediaBladeSub": (SAGE, 0), "InfoMessagePanel": (SAGE, 12),
     "DialogContextTop": (SAGE, 0), "DialogContextMiddle": (SAGE, 0), "DialogContextBottom": (SAGE, 0),
     "SubMenuBack-Header": (SAGE, 0), "SubMenuBack-MiddleNF": (SAGE, 0), "SubMenuBack-Footer": (SAGE, 0),
     "separator": (SAGE_DARK, 0), "separator2": (SAGE_DARK, 0), "separator_vertical": (SAGE_DARK, 0), "hint-overlay": (SAGE, 0),
@@ -40,7 +40,7 @@ SHAPES = {
     # Shine, shadows, reflections and row backgrounds: gone.
     **dict.fromkeys(["MenuItemNF", "ContentPanelMirror", "floor", "dialogheader", "GlassOverlay", "ThumbShadow", "ThumbBG",
                      "HomeOverlay1", "gradient", "SideFade", "HomeSubEnd", "HomeBack", "HomeSeperator", "Confluence_Logo",
-                     "Fanart_Fallback_Small"], ("none", 0)),
+                     "Fanart_Fallback_Small", "MediaItemDetailBG", "diffuse_mirror2", "diffuse_mirror3"], ("none", 0)),
 }
 # Confluence image -> (ours, slice border), wherever it is used as a button or a panel.
 SWAPS = {
@@ -48,7 +48,7 @@ SWAPS = {
     **dict.fromkeys(["button-nofocus", "KeyboardKeyNF", "floor_button", "ShutdownButtonNoFocus"], ("pill-off", 20)),
     **dict.fromkeys(["ContentPanel", "OverlayDialogBackground"], ("panel", 24)),
 }
-KEEP = re.compile(r"PVR-|pointer-|OverlaySpoiler|icon-mute|color-button-box|diffuse_|Fanart_Diffuse|Calibrate")
+KEEP = re.compile(r"PVR-|pointer-|OverlaySpoiler|icon-mute|color-button-box|Fanart_Diffuse|Calibrate")
 FADE = '<animation effect="fade" time="150">{}</animation>'
 
 
@@ -56,8 +56,8 @@ jobs = []
 
 
 def magick(*args):
-    """Queued: main() runs them side by side."""
-    jobs.append(["magick", *map(str, args)])
+    """Queued: main() runs them side by side. PNG32, because the packer swaps red and blue in palette images."""
+    jobs.append(["magick", *map(str, args[:-1]), "-depth", "8", f"PNG32:{args[-1]}"])
 
 
 def xml(text, name):
@@ -65,6 +65,7 @@ def xml(text, name):
     text = re.sub(r'<animation(?! effect="[a-z]+"[^>]*condition=)[^>]*>\s*(WindowOpen|WindowClose|Visible|Hidden|VisibleChange|Focus|Unfocus|UnFocus)\s*</animation>', "", text)
     text = re.sub(r'<animation[^>]*>\s*(WindowOpen|WindowClose)\s*</animation>', "", text)
     text = re.sub(r'<animation type="\w+"[^>]*>.*?</animation>', "", text, flags=re.S)
+    text = text.replace("<include>VisibleFadeEffect</include>", "")
     text = re.sub(r"\s*<shadowcolor>[^<]*</shadowcolor>", "", text)
 
     def swap(m):
@@ -72,11 +73,11 @@ def xml(text, name):
         attrs = re.sub(r'\s*border="[^"]*"', "", m[2])
         return f'<{m[1]}{attrs} border="{border}">{ours}.png<'
     text = re.sub(r"<(texture|texturefocus|texturenofocus|alttexturefocus|alttexturenofocus)([^>]*)>(%s)\.png<" % "|".join(SWAPS), swap, text)
-    text = re.sub(r"special://skin/backgrounds/(settings|tv|media-overlay)\.jpg", "white.png", text)
+    text = re.sub(r"special://skin/backgrounds/(settings|tv|media-overlay)\.jpg", "HomeBack.png", text)
 
     if name == "Includes.xml":
         both = FADE.format("WindowOpen") + FADE.format("WindowClose")
-        for include, body in [("Window_OpenClose_Animation", both), ("dialogeffect", "<depth>DepthDialog</depth>" + both), ("VisibleFadeEffect", "")]:
+        for include, body in [("Window_OpenClose_Animation", both), ("dialogeffect", "<depth>DepthDialog</depth>" + both)]:
             text, n = re.subn(rf'(<include name="{include}">).*?(</include>)', rf"\g<1>{body}\g<2>", text, flags=re.S)
             assert n == 1, include
     if name == "IncludesBackgroundBuilding.xml":
@@ -101,9 +102,8 @@ def art(source, out):
         if len(rel.parts) > 1 or KEEP.search(name) or image.suffix == ".jpg":
             shutil.copy(image, target)
         elif name.startswith("Default"):
-            # Blue folders become teal, and the dark square behind them goes.
-            magick(image, "-alpha", "set", "-bordercolor", "#25252f", "-border", "1", "-fuzz", "12%", "-fill", "none",
-                   "-draw", "alpha 0,0 floodfill", "-shave", "1x1", "-modulate", "115,75,82", "-resize", "192x192>", target)
+            # Blue folders become teal, and the see-through dark square behind them goes.
+            magick(image, "-channel", "A", "-level", "78%,100%", "+channel", "-modulate", "115,75,82", "-resize", "192x192>", target)
         elif re.fullmatch(r"OSD\w+FO", name):
             # The focused player button: the plain icon on a peach disc.
             plain = source / f"{name[:-2]}NF.png"
@@ -126,7 +126,7 @@ def art(source, out):
         if radius:
             magick("-size", f"{size}x{size}", "xc:none", "-fill", colour, "-draw", f"roundrectangle 0,0 {size - 1},{size - 1} {radius},{radius}", target)
         else:
-            magick("-size", "16x16", f"xc:{colour}", f"PNG32:{target}")
+            magick("-size", "16x16", f"xc:{colour}", target)
     for face in (HERE / "art").glob("*.svg"):
         subprocess.run(["rsvg-convert", "-w", "240", "-o", out / f"{face.stem}.png", face], check=True)
 

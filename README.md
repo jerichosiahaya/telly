@@ -43,7 +43,12 @@ The web page works in any phone's browser, iPhone included, so there is no app t
 
 ## The skin
 
-<!-- screenshots -->
+<p align="center">
+  <img src="docs/screenshots/skin-home.png" alt="Home screen: a menu, the happy mascot, what is playing and a QR code" width="720"><br>
+  <img src="docs/screenshots/skin-addons.png" alt="Add-on browser" width="357">
+  <img src="docs/screenshots/skin-settings.png" alt="System settings" width="357"><br>
+  <sub>Taken on the real box. The QR code shows a made-up address.</sub>
+</p>
 
 Cream background, sage panels, and a peach pill that always shows where the remote is. The mascot smiles when
 something plays and dozes off when nobody is around. [How to build it, install it and switch back](skin/README.md).

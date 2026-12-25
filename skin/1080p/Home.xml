@@ -37,14 +37,14 @@
 		<!-- Menu -->
 		<control type="image">
 			<left>80</left>
-			<top>180</top>
+			<top>220</top>
 			<width>780</width>
 			<height>720</height>
 			<texture border="24">panel.png</texture>
 		</control>
 		<control type="list" id="9000">
 			<left>110</left>
-			<top>220</top>
+			<top>260</top>
 			<width>720</width>
 			<height>640</height>
 			<onup>9000</onup>
@@ -93,7 +93,7 @@
 		<!-- What is playing. The mascot sits on top of this card. -->
 		<control type="button" id="9100">
 			<left>920</left>
-			<top>340</top>
+			<top>380</top>
 			<width>900</width>
 			<height>240</height>
 			<label />
@@ -108,7 +108,7 @@
 		</control>
 		<control type="label">
 			<left>970</left>
-			<top>375</top>
+			<top>415</top>
 			<width>800</width>
 			<height>40</height>
 			<font>font13</font>
@@ -118,7 +118,7 @@
 		</control>
 		<control type="label">
 			<left>970</left>
-			<top>425</top>
+			<top>465</top>
 			<width>800</width>
 			<height>60</height>
 			<font>font16</font>
@@ -128,7 +128,7 @@
 		</control>
 		<control type="progress">
 			<left>970</left>
-			<top>510</top>
+			<top>550</top>
 			<width>800</width>
 			<height>20</height>
 			<info>Player.Progress</info>
@@ -138,7 +138,7 @@
 		</control>
 		<control type="label">
 			<left>970</left>
-			<top>420</top>
+			<top>460</top>
 			<width>800</width>
 			<height>80</height>
 			<font>font16</font>
@@ -149,7 +149,7 @@
 		</control>
 		<control type="image">
 			<left>1560</left>
-			<top>120</top>
+			<top>160</top>
 			<width>230</width>
 			<height>230</height>
 			<aspectratio>keep</aspectratio>
@@ -158,7 +158,7 @@
 		</control>
 		<control type="image">
 			<left>1560</left>
-			<top>120</top>
+			<top>160</top>
 			<width>230</width>
 			<height>230</height>
 			<aspectratio>keep</aspectratio>
@@ -167,7 +167,7 @@
 		</control>
 		<control type="image">
 			<left>1560</left>
-			<top>120</top>
+			<top>160</top>
 			<width>230</width>
 			<height>230</height>
 			<aspectratio>keep</aspectratio>
@@ -178,14 +178,14 @@
 		<!-- extras/qr.png is made at install time, from the box's own address. -->
 		<control type="image">
 			<left>920</left>
-			<top>640</top>
+			<top>680</top>
 			<width>900</width>
 			<height>260</height>
 			<texture border="24">panel.png</texture>
 		</control>
 		<control type="image">
 			<left>950</left>
-			<top>670</top>
+			<top>710</top>
 			<width>200</width>
 			<height>200</height>
 			<aspectratio>keep</aspectratio>
@@ -193,7 +193,7 @@
 		</control>
 		<control type="label">
 			<left>1190</left>
-			<top>710</top>
+			<top>750</top>
 			<width>600</width>
 			<height>50</height>
 			<font>font16</font>
@@ -201,7 +201,7 @@
 		</control>
 		<control type="label">
 			<left>1190</left>
-			<top>775</top>
+			<top>815</top>
 			<width>600</width>
 			<height>50</height>
 			<font>font13</font>
