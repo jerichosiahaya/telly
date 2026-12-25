@@ -509,6 +509,20 @@ async fn web_control(State(app): State<Arc<App>>, headers: HeaderMap, body: Stri
         return refused;
     }
     let body: serde_json::Value = serde_json::from_str(&body).unwrap_or_default();
+    // The page's mute button shows which way it is, so both answers come from Kodi.
+    let toggle = body["action"] == "toggle_mute";
+    if toggle || body["action"] == "mute_state" {
+        let kodi = &app.config.kodi;
+        let muted = if toggle {
+            telly_kodi::call(kodi, "Application.SetMute", json!({"mute": "toggle"})).await
+        } else {
+            telly_kodi::call(kodi, "Application.GetProperties", json!({"properties": ["muted"]})).await.map(|p| p["muted"].clone())
+        };
+        return match muted {
+            Ok(muted) => (StatusCode::OK, if muted == true { "Muted\n" } else { "Sound on\n" }.into()),
+            Err(e) => kodi_down(e),
+        };
+    }
     if let Some((_, method)) = KEYS.iter().find(|(name, _)| body["action"] == *name) {
         // Says nothing on success: the TV shows what happened.
         return match telly_kodi::call(&app.config.kodi, method, json!({})).await {
@@ -869,6 +883,11 @@ mod tests {
             let ok = request(addr, &head("application/json"), &json!({"action": action}).to_string()).await;
             assert!(ok.starts_with("HTTP/1.1 200"), "{ok}");
             assert!(calls.recv().await.unwrap().contains(method));
+        }
+        for (action, sent) in [("toggle_mute", r#""mute":"toggle""#), ("mute_state", "Application.GetProperties")] {
+            let ok = request(addr, &head("application/json"), &json!({"action": action}).to_string()).await;
+            assert!(ok.contains("Sound on"), "{ok}");
+            assert!(calls.recv().await.unwrap().contains(sent));
         }
     }
 

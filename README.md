@@ -34,7 +34,7 @@ If you have ever lost a whole evening to "it should only take five minutes", thi
 - **📚 Mine.** Your own playlists, liked videos and subscriptions, tap to play. Ask the chat too:
   *"puterin dari playlist aku"*. *(Needs a Composio key, see below.)*
 - **🎮 Remote.** Arrows, OK, Back, Home and Menu, like the remote you just lost in the sofa.
-- **⏯️ Remote row.** Previous, pause, play, next and volume, always at the bottom. No AI, no waiting.
+- **⏯️ Remote row.** Previous, pause, play, next, mute and volume, always at the bottom. No AI, no waiting.
 - **📲 Share from your phone.** Send a link from the YouTube app's Share menu with HTTP Shortcuts.
   [Setup steps](docs/http-shortcuts.md).
 

@@ -46,7 +46,10 @@
   input { flex: 1; min-width: 0; background: var(--card); border: 1px solid var(--line); border-radius: 2rem; padding: .7rem 1rem; }
   form button { background: var(--accent); color: #fff; font-weight: 600; border-radius: 2rem; padding: 0 1.2rem; }
   footer { border-top: 1px solid var(--line); padding: .25rem .5rem env(safe-area-inset-bottom); }
-  #remote { display: grid; grid-template-columns: repeat(6, 1fr); }
+  #remote { display: grid; grid-template-columns: repeat(7, 1fr); }
+  #mute { border-radius: 2rem; }
+  #mute[aria-pressed="true"] { background: var(--accent); color: #fff; }
+  #mute[aria-pressed="false"] .off, #mute[aria-pressed="true"] .on { display: none; }
   #remote button { display: grid; place-items: center; }
   #tab-keys { justify-content: center; align-items: center; gap: 1.5rem; overflow-y: auto; }
   #tab-keys button { display: grid; place-items: center; background: var(--card); border: 1px solid var(--line); touch-action: manipulation; user-select: none; }
@@ -133,6 +136,10 @@
     <button data-do="pause" aria-label="Pause"><svg viewBox="0 0 24 24"><path d="M7 5h4v14H7zM13 5h4v14h-4z"/></svg></button>
     <button data-do="resume" aria-label="Play"><svg viewBox="0 0 24 24"><path d="M7 5l12 7-12 7z"/></svg></button>
     <button data-do="next" aria-label="Next"><svg viewBox="0 0 24 24"><path d="M16 5h2v14h-2zM4 5l11 7-11 7z"/></svg></button>
+    <button id="mute" type="button" aria-label="Mute" aria-pressed="false">
+      <svg class="on" viewBox="0 0 24 24"><path d="M3 9h4l5-4v14l-5-4H3z"/><path d="M15 8.5a5 5 0 010 7M17.5 6a8.5 8.5 0 010 12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+      <svg class="off" viewBox="0 0 24 24"><path d="M3 9h4l5-4v14l-5-4H3z"/><path d="M15 9l6 6M21 9l-6 6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+    </button>
     <button data-do="volume_down" aria-label="Volume down"><svg viewBox="0 0 24 24"><path d="M3 9h4l5-4v14l-5-4H3zM15 11h7v2h-7z"/></svg></button>
     <button data-do="volume_up" aria-label="Volume up"><svg viewBox="0 0 24 24"><path d="M3 9h4l5-4v14l-5-4H3zM15 11h2.5V8.5h2V11H22v2h-2.5v2.5h-2V13H15z"/></svg></button>
   </div>
@@ -228,11 +235,28 @@
     button.addEventListener("click", async () => {
       try {
         toast((await post("/web/control", { action: button.dataset.do })).text);
+        muteButton("mute_state");
       } catch {
         toast("Can't reach the box.");
       }
     });
   }
+
+  // Mute. The button shows what Kodi says, which the chat or another phone may have changed.
+  async function muteButton(action) {
+    try {
+      const reply = await post("/web/control", { action });
+      if (reply.ok) $("mute").setAttribute("aria-pressed", reply.text === "Muted");
+      if (action === "toggle_mute") toast(reply.text);
+    } catch {
+      if (action === "toggle_mute") toast("Can't reach the box.");
+    }
+  }
+  $("mute").addEventListener("click", () => muteButton("toggle_mute"));
+  const checkMute = () => document.hidden || muteButton("mute_state");
+  checkMute();
+  setInterval(checkMute, 10000);
+  document.addEventListener("visibilitychange", checkMute);
 
   // Chat. Nothing is stored: the turns live in memory, for follow-ups, until New chat or a reload.
   let history = [], chatNumber = 0;
@@ -277,6 +301,7 @@
       answer = { role: "assistant", text: "Can't reach the box. Try again." };
     }
     clearInterval(timer);
+    muteButton("mute_state");
     // New chat was pressed while waiting: this answer belongs to the old one.
     if (mine !== chatNumber) return;
     thinking.remove();
