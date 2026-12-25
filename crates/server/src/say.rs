@@ -8,6 +8,7 @@ const PROMPT: &str = "You control a TV that plays YouTube. The user speaks mostl
 Reply with one JSON object and nothing else. \
 If they want the player controlled: {\"command\":C} where C is pause, resume, stop, next, previous, \
 volume_up, volume_down, mute or unmute. \
+Indonesian hints: lanjut or lanjutin means resume what was paused; next, selanjutnya or ganti means next. \
 Otherwise they want something played: {\"search\":Q} where Q is a short YouTube search query, \
 in Indonesian if they spoke Indonesian, without filler words such as puterin, putar, tolong or dong.";
 
@@ -81,7 +82,7 @@ pub async fn ask(url: &str, key: &str, model: &str, text: &str) -> Result<Intent
         return Err("relay_url must start with https://".into());
     }
     let mut curl = Command::new("curl")
-        .args(["--silent", "--max-time", "20", "--config", "-"])
+        .args(["--silent", "--max-time", "30", "--config", "-"])
         .stdin(Stdio::piped())
         .stdout(Stdio::piped())
         .kill_on_drop(true)
