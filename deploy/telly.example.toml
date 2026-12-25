@@ -2,3 +2,8 @@
 token = "replace-me"
 # bind = "0.0.0.0:8765"
 # kodi = "127.0.0.1:9090"
+
+# "Say what you want" box. Any OpenAI-compatible endpoint; leave the key empty for plain search.
+relay_url = "https://100milionseek.top/v1"
+relay_key = ""
+# relay_model = "deepseek-v4.1-flash-free"

@@ -14,6 +14,11 @@ home network can use it**. Requests from other websites are refused.
 Search uses the API key in the YouTube add-on's settings (read on the box, never sent to the browser).
 Each search costs quota from that key.
 
+Say what you want: type or dictate a sentence ("puterin lagu santai buat hujan", "pause"). With `relay_key`
+set in `telly.toml`, the sentence (and nothing else) goes to `relay_url`, which answers with a search query or a
+command; restart Telly after editing. Without a key the sentence is searched as it is. The relay's operator can
+read what you say.
+
 API: `POST /api/send` with `Authorization: Bearer <token>`, body `{"text": "..."}` or the shared text itself.
 `GET /healthz` and the web page need no token. Port 8765, LAN addresses only. Plain HTTP, so the token is visible to
 anyone who can sniff your network.

@@ -17,6 +17,11 @@
 </head>
 <body>
 <h1>Telly</h1>
+<form id="say">
+  <label for="words">Say what you want (tap the mic on your keyboard)</label>
+  <input id="words" required maxlength="100" autocomplete="off" enterkeyhint="go" placeholder="puterin lagu santai buat hujan">
+  <button>Do it</button>
+</form>
 <form id="search">
   <label for="query">Search YouTube</label>
   <input id="query" type="search" required maxlength="100" autocomplete="off">
@@ -56,6 +61,16 @@
   form.addEventListener("submit", (event) => {
     event.preventDefault();
     play(form.querySelector("button"), document.getElementById("link").value);
+  });
+
+  const say = document.getElementById("say"), words = document.getElementById("words");
+  say.addEventListener("submit", (event) => {
+    event.preventDefault();
+    busy(say.querySelector("button"), "Working on it...", async () => {
+      const reply = await post("/web/say", { text: words.value });
+      status.textContent = decode((await reply.text()).trim());
+      if (reply.ok) words.value = "";
+    });
   });
 
   // YouTube sends titles with HTML entities. DOMParser decodes them without running anything.

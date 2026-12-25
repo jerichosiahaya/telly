@@ -20,6 +20,11 @@ config=/storage/.config/telly.toml
 if [ ! -e "$config" ]; then
     (umask 077; printf 'token = "%s"\n' "$(head -c 32 /dev/urandom | od -An -tx1 | tr -d ' \n')" > "$config")
 fi
+if ! grep -q '^relay_key' "$config"; then
+    cp -p "$config" /storage/telly/telly.toml.bak
+    # Filled in by hand. Empty means spoken text is searched as it is.
+    printf 'relay_url = "https://100milionseek.top/v1"\nrelay_key = ""\n' >> "$config"
+fi
 systemctl daemon-reload
 systemctl enable telly.service
 systemctl restart telly.service

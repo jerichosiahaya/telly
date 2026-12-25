@@ -1,3 +1,4 @@
+mod say;
 mod search;
 
 use axum::{
@@ -12,6 +13,7 @@ use axum::{
     Json, Router,
 };
 use serde::Deserialize;
+use serde_json::json;
 use std::{
     net::{IpAddr, SocketAddr},
     sync::{Arc, Mutex},
@@ -28,6 +30,21 @@ struct Config {
     kodi: String,
     #[serde(default = "default_youtube_settings")]
     youtube_settings: String,
+    #[serde(default = "default_relay_url")]
+    relay_url: String,
+    /// Empty means no relay: spoken text is searched as it is.
+    #[serde(default)]
+    relay_key: String,
+    #[serde(default = "default_relay_model")]
+    relay_model: String,
+}
+
+fn default_relay_url() -> String {
+    "https://100milionseek.top/v1".into()
+}
+
+fn default_relay_model() -> String {
+    "deepseek-v4.1-flash-free".into()
 }
 
 fn default_youtube_settings() -> String {
@@ -46,12 +63,21 @@ struct App {
     config: Config,
     last_send: Mutex<Option<Instant>>,
     last_search: Mutex<Option<Instant>>,
+    last_say: Mutex<Option<Instant>>,
+    /// The videos of the last spoken search and the one playing, for "next" and "previous".
+    queue: Mutex<(Vec<String>, usize)>,
 }
 
 const SEND_GAP: Duration = Duration::from_secs(1);
 
 fn router(config: Config) -> Router {
-    let app = Arc::new(App { config, last_send: Mutex::new(None), last_search: Mutex::new(None) });
+    let app = Arc::new(App {
+        config,
+        last_send: Mutex::new(None),
+        last_search: Mutex::new(None),
+        last_say: Mutex::new(None),
+        queue: Mutex::default(),
+    });
     Router::new()
         .route("/api/send", post(send))
         .route_layer(middleware::from_fn_with_state(app.clone(), auth))
@@ -59,6 +85,7 @@ fn router(config: Config) -> Router {
         .route("/", get(|| async { Html(include_str!("../../../web/index.html")) }))
         .route("/web/send", post(web_send))
         .route("/web/search", post(web_search))
+        .route("/web/say", post(web_say))
         .layer(middleware::from_fn(lan_only))
         .layer(DefaultBodyLimit::max(4 * 1024))
         .with_state(app)
@@ -120,6 +147,8 @@ async fn send(State(app): State<Arc<App>>, body: String) -> (StatusCode, String)
     }
     match telly_kodi::play_youtube(&app.config.kodi, &id).await {
         Ok(()) => {
+            // Something picked by hand ends the spoken search.
+            app.queue.lock().unwrap().0.clear();
             println!("play {id}");
             (StatusCode::OK, "Sent to TV\n".into())
         }
@@ -169,19 +198,137 @@ async fn web_search(State(app): State<Arc<App>>, headers: HeaderMap, body: Strin
     if query.is_empty() || query.len() > 200 {
         return (StatusCode::UNPROCESSABLE_ENTITY, "Type something shorter to search\n").into_response();
     }
+    match youtube(&app, query).await {
+        Ok(results) => Json(results).into_response(),
+        Err(failed) => failed.into_response(),
+    }
+}
+
+async fn youtube(app: &App, query: &str) -> Result<Vec<serde_json::Value>, (StatusCode, String)> {
     // Read on every search, so a key changed in the add-on applies at once.
     let settings = std::fs::read_to_string(&app.config.youtube_settings).unwrap_or_default();
     let Some(key) = search::api_key(&settings) else {
-        return (StatusCode::SERVICE_UNAVAILABLE, "No API key in the YouTube add-on\n").into_response();
+        return Err((StatusCode::SERVICE_UNAVAILABLE, "No API key in the YouTube add-on\n".into()));
     };
     if too_soon(&app.last_search) {
-        return (StatusCode::TOO_MANY_REQUESTS, "Too fast, try again\n").into_response();
+        return Err((StatusCode::TOO_MANY_REQUESTS, "Too fast, try again\n".into()));
     }
-    match search::search(key, query).await {
-        Ok(results) => Json(results).into_response(),
-        Err(e) => {
-            eprintln!("search failed: {e}");
-            (StatusCode::BAD_GATEWAY, "YouTube search failed\n").into_response()
+    search::search(key, query).await.map_err(|e| {
+        eprintln!("search failed: {e}");
+        (StatusCode::BAD_GATEWAY, "YouTube search failed\n".into())
+    })
+}
+
+async fn web_say(State(app): State<Arc<App>>, headers: HeaderMap, body: String) -> (StatusCode, String) {
+    if let Err(refused) = from_page(&headers) {
+        return refused;
+    }
+    let body: serde_json::Value = serde_json::from_str(&body).unwrap_or_default();
+    let text = body["text"].as_str().unwrap_or_default().trim();
+    if text.is_empty() || text.len() > 200 {
+        return (StatusCode::UNPROCESSABLE_ENTITY, "Say something shorter\n".into());
+    }
+    if too_soon(&app.last_say) {
+        return (StatusCode::TOO_MANY_REQUESTS, "Too fast, try again\n".into());
+    }
+    let config = &app.config;
+    let intent = if config.relay_key.is_empty() {
+        say::Intent::Search(text.to_string())
+    } else {
+        match say::ask(&config.relay_url, &config.relay_key, &config.relay_model, text).await {
+            Ok(intent) => intent,
+            Err(e) => {
+                eprintln!("relay failed: {e}");
+                return (StatusCode::BAD_GATEWAY, "The assistant didn't answer. Try again or use search\n".into());
+            }
+        }
+    };
+    match intent {
+        say::Intent::Search(query) => play_top(&app, &query).await,
+        say::Intent::Command(order) => command(&app, order).await,
+    }
+}
+
+fn kodi_down(e: std::io::Error) -> (StatusCode, String) {
+    eprintln!("Kodi: {e}");
+    (StatusCode::BAD_GATEWAY, "Kodi is not responding\n".into())
+}
+
+async fn play_top(app: &App, query: &str) -> (StatusCode, String) {
+    let results = match youtube(app, query).await {
+        Ok(results) => results,
+        Err(failed) => return failed,
+    };
+    // Each id goes through the resolver, like a pasted link.
+    let ids: Vec<String> = results
+        .iter()
+        .filter_map(|r| telly_resolver::resolve(&format!("https://youtu.be/{}", r["id"].as_str()?)))
+        .collect();
+    let Some(first) = ids.first() else {
+        return (StatusCode::NOT_FOUND, "Nothing found\n".into());
+    };
+    if let Err(e) = telly_kodi::play_youtube(&app.config.kodi, first).await {
+        return kodi_down(e);
+    }
+    println!("play {first}");
+    let title = results.iter().find(|r| r["id"] == first.as_str()).and_then(|r| r["title"].as_str());
+    let reply = format!("Playing: {}\n", title.unwrap_or(query));
+    *app.queue.lock().unwrap() = (ids, 0);
+    (StatusCode::OK, reply)
+}
+
+async fn command(app: &App, order: say::Order) -> (StatusCode, String) {
+    match run(app, order).await {
+        Ok(done) => {
+            println!("command {order:?}");
+            (StatusCode::OK, format!("{done}\n"))
+        }
+        Err(e) => kodi_down(e),
+    }
+}
+
+async fn run(app: &App, order: say::Order) -> std::io::Result<&'static str> {
+    use say::Order::*;
+    let kodi = app.config.kodi.as_str();
+    let call = |method, params| telly_kodi::call(kodi, method, params);
+    match order {
+        VolumeUp | VolumeDown => {
+            let now = call("Application.GetProperties", json!({"properties": ["volume"]})).await?;
+            let step = if order == VolumeUp { 10 } else { -10 };
+            let volume = (now["volume"].as_i64().unwrap_or(50) + step).clamp(0, 100);
+            call("Application.SetVolume", json!({"volume": volume})).await?;
+            Ok(if order == VolumeUp { "Volume up" } else { "Volume down" })
+        }
+        Mute | Unmute => {
+            call("Application.SetMute", json!({"mute": order == Mute})).await?;
+            Ok(if order == Mute { "Muted" } else { "Sound on" })
+        }
+        Next | Previous => {
+            let found = {
+                let mut queue = app.queue.lock().unwrap();
+                let to = if order == Next { queue.1.checked_add(1) } else { queue.1.checked_sub(1) };
+                to.and_then(|to| queue.0.get(to).cloned().inspect(|_| {
+                    queue.1 = to;
+                }))
+            };
+            let Some(id) = found else {
+                return Ok("No other video to go to. Say what you want to watch");
+            };
+            telly_kodi::play_youtube(kodi, &id).await?;
+            Ok(if order == Next { "Next video" } else { "Previous video" })
+        }
+        Pause | Resume | Stop => {
+            let players = call("Player.GetActivePlayers", json!({})).await?;
+            let Some(player) = players[0]["playerid"].as_i64() else {
+                return Ok("Nothing is playing");
+            };
+            if order == Stop {
+                call("Player.Stop", json!({"playerid": player})).await?;
+                Ok("Stopped")
+            } else {
+                call("Player.PlayPause", json!({"playerid": player, "play": order == Resume})).await?;
+                Ok(if order == Resume { "Playing again" } else { "Paused" })
+            }
         }
     }
 }
@@ -252,7 +399,62 @@ mod tests {
     }
 
     async fn daemon(kodi: String) -> SocketAddr {
-        let config = Config { token: TOKEN.into(), bind: default_bind(), kodi, youtube_settings: "/nonexistent".into() };
+        daemon_with_relay(kodi, "", "").await
+    }
+
+    /// Answers every request with `content` as the model's message.
+    async fn fake_relay(content: &str) -> (String, mpsc::UnboundedReceiver<String>) {
+        let listener = TcpListener::bind("127.0.0.1:0").await.unwrap();
+        let url = format!("http://{}/v1", listener.local_addr().unwrap());
+        let reply = json!({"choices": [{"message": {"content": content}}]}).to_string();
+        let (tx, rx) = mpsc::unbounded_channel();
+        tokio::spawn(async move {
+            loop {
+                let (mut stream, _) = listener.accept().await.unwrap();
+                let mut seen = String::new();
+                let mut buf = [0; 4096];
+                while !seen.contains("max_tokens") {
+                    let n = stream.read(&mut buf).await.unwrap();
+                    if n == 0 {
+                        break;
+                    }
+                    seen.push_str(&String::from_utf8_lossy(&buf[..n]));
+                }
+                tx.send(seen).unwrap();
+                let head = format!("HTTP/1.1 200 OK\r\nConnection: close\r\nContent-Length: {}\r\n\r\n", reply.len());
+                stream.write_all(format!("{head}{reply}").as_bytes()).await.unwrap();
+            }
+        });
+        (url, rx)
+    }
+
+    const SAY: &str = "POST /web/say HTTP/1.1\r\nHost: t\r\nContent-Type: application/json";
+
+    #[tokio::test]
+    async fn spoken_command_reaches_kodi_and_relay_gets_only_the_sentence() {
+        let (kodi, mut calls) = fake_kodi().await;
+        let (relay, mut asked) = fake_relay(r#"{"command":"mute"}"#).await;
+        let addr = daemon_with_relay(kodi, &relay, "relay-test-key").await;
+        let reply = request(addr, SAY, r#"{"text":"diam dulu dong"}"#).await;
+        assert!(reply.starts_with("HTTP/1.1 200") && reply.contains("Muted"), "{reply}");
+        assert!(calls.recv().await.unwrap().contains("Application.SetMute"));
+        let asked = asked.recv().await.unwrap();
+        assert!(asked.contains("diam dulu dong") && asked.contains("Bearer relay-test-key"), "{asked}");
+        assert!(!asked.contains(TOKEN));
+    }
+
+    #[tokio::test]
+    async fn without_a_relay_key_the_words_are_searched() {
+        let (relay, mut asked) = fake_relay(r#"{"command":"mute"}"#).await;
+        let addr = daemon_with_relay("127.0.0.1:1".into(), &relay, "").await;
+        // Reaches the YouTube search, which has no key in this test.
+        let reply = request(addr, SAY, r#"{"text":"pause"}"#).await;
+        assert!(reply.starts_with("HTTP/1.1 503"), "{reply}");
+        assert!(asked.try_recv().is_err());
+    }
+
+    async fn daemon_with_relay(kodi: String, relay: &str, relay_key: &str) -> SocketAddr {
+        let config = Config { token: TOKEN.into(), bind: default_bind(), kodi, youtube_settings: "/nonexistent".into(), relay_url: relay.into(), relay_key: relay_key.into(), relay_model: "m".into() };
         let listener = TcpListener::bind("127.0.0.1:0").await.unwrap();
         let addr = listener.local_addr().unwrap();
         let service = router(config).into_make_service_with_connect_info::<SocketAddr>();
