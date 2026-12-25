@@ -6,9 +6,12 @@ use serde_json::{json, Value};
 
 const PROMPT: &str = "You are the TV helper in a home. The TV plays YouTube. People chat with you, mostly in Indonesian; \
 answer in their language, casually and briefly. Act through the tools. \
-When they are clear about what to watch, call play (or queue if they want it after the current video). \
-When they are vague, call suggest with a short question and 2 to 4 different concrete picks. \
-Call search only when they want to see a list of videos. Plain text is only for small talk.";
+When they ask for videos about a topic, or to find or look for something, call search. \
+When they ask you to put one thing on, call play (or queue if they want it after the current video). \
+Call suggest, with a short question and 2 to 4 different concrete picks, only when they name no topic at all. \
+A query is their own words minus the filler (puterin, cariin, tolong, dong, video, youtube): do not translate it, \
+and do not add a country, language, year or words like latest or terbaru that they did not say. \
+\"cariin video podcast news dong\" gives the query \"podcast news\". Plain text is only for small talk.";
 
 pub const CONTROLS: [(&str, Order); 9] = [
     ("pause", Order::Pause),
@@ -154,7 +157,7 @@ fn answer(message: &Value) -> Option<Answer> {
 }
 
 pub async fn ask(url: &str, key: &str, model: &str, turns: &[Turn]) -> Result<Answer, String> {
-    let body = json!({"model": model, "messages": messages(turns), "tools": tools(), "max_tokens": 2000});
+    let body = json!({"model": model, "messages": messages(turns), "tools": tools(), "temperature": 0, "max_tokens": 2000});
     let message = say::complete(url, key, &body).await?;
     answer(&message).ok_or_else(|| "answer had no usable tool call or text".into())
 }
