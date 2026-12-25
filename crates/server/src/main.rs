@@ -1,8 +1,11 @@
 use axum::{
     extract::{ConnectInfo, DefaultBodyLimit, Request, State},
-    http::{header::AUTHORIZATION, StatusCode},
+    http::{
+        header::{AUTHORIZATION, CONTENT_TYPE, HOST},
+        HeaderMap, StatusCode,
+    },
     middleware::{self, Next},
-    response::{IntoResponse, Response},
+    response::{Html, IntoResponse, Response},
     routing::{get, post},
     Router,
 };
@@ -44,6 +47,8 @@ fn router(config: Config) -> Router {
         .route("/api/send", post(send))
         .route_layer(middleware::from_fn_with_state(app.clone(), auth))
         .route("/healthz", get(healthz))
+        .route("/", get(|| async { Html(include_str!("../../../web/index.html")) }))
+        .route("/web/send", post(web_send))
         .layer(middleware::from_fn(lan_only))
         .layer(DefaultBodyLimit::max(4 * 1024))
         .with_state(app)
@@ -108,6 +113,29 @@ async fn send(State(app): State<Arc<App>>, body: String) -> (StatusCode, String)
             (StatusCode::BAD_GATEWAY, "Kodi is not responding\n".into())
         }
     }
+}
+
+/// True for the address people type at home: an IP, or a bare or `.local` name.
+fn is_home_host(host: &str) -> bool {
+    if host.parse::<SocketAddr>().is_ok() || host.parse::<IpAddr>().is_ok() {
+        return true;
+    }
+    let name = host.split(':').next().unwrap_or_default();
+    !name.is_empty() && (!name.contains('.') || name.ends_with(".local"))
+}
+
+/// The page's send, without a token. Without these two checks any website opened at
+/// home could drive the TV: a JSON content type forces a CORS preflight, which is never
+/// granted, and the Host check stops a public domain re-pointed at the box.
+async fn web_send(State(app): State<Arc<App>>, headers: HeaderMap, body: String) -> (StatusCode, String) {
+    let header = |name| headers.get(name).and_then(|v| v.to_str().ok()).unwrap_or_default();
+    if !is_home_host(header(HOST)) {
+        return (StatusCode::FORBIDDEN, "Open this page by the box's IP address\n".into());
+    }
+    if header(CONTENT_TYPE) != "application/json" {
+        return (StatusCode::UNSUPPORTED_MEDIA_TYPE, "Expected application/json\n".into());
+    }
+    send(State(app), body).await
 }
 
 async fn healthz(State(app): State<Arc<App>>) -> (StatusCode, &'static str) {
@@ -214,6 +242,36 @@ mod tests {
     async fn kodi_down_is_502() {
         let addr = daemon("127.0.0.1:1".into()).await;
         assert_eq!(post(addr, TOKEN, "https://youtu.be/dQw4w9WgXcQ").await, 502);
+    }
+
+    async fn request(addr: SocketAddr, head: &str, body: &str) -> String {
+        let request = format!("{head}\r\nConnection: close\r\nContent-Length: {}\r\n\r\n{body}", body.len());
+        let mut stream = TcpStream::connect(addr).await.unwrap();
+        stream.write_all(request.as_bytes()).await.unwrap();
+        let mut response = Vec::new();
+        let _ = stream.read_to_end(&mut response).await;
+        String::from_utf8_lossy(&response).into_owned()
+    }
+
+    #[tokio::test]
+    async fn web_page_needs_no_token_but_refuses_other_sites() {
+        let (kodi, mut calls) = fake_kodi().await;
+        let addr = daemon(kodi).await;
+        let page = request(addr, "GET / HTTP/1.1\r\nHost: t", "").await;
+        assert!(page.starts_with("HTTP/1.1 200") && page.contains("Play on TV"), "{page}");
+        let body = r#"{"text":"https://youtu.be/dQw4w9WgXcQ"}"#;
+        let send = |host: &str, kind: &str| {
+            format!("POST /web/send HTTP/1.1\r\nHost: {host}\r\nContent-Type: {kind}")
+        };
+        // A plain cross-site form or fetch, and a rebound public domain.
+        let cross = request(addr, &send("192.168.1.2:8765", "text/plain"), body).await;
+        assert!(cross.starts_with("HTTP/1.1 415"), "{cross}");
+        let rebound = request(addr, &send("evil.example.com:8765", "application/json"), body).await;
+        assert!(rebound.starts_with("HTTP/1.1 403"), "{rebound}");
+        assert!(calls.try_recv().is_err(), "rejected requests must not reach Kodi");
+        let ok = request(addr, &send("192.168.1.2:8765", "application/json"), body).await;
+        assert!(ok.starts_with("HTTP/1.1 200"), "{ok}");
+        assert!(calls.recv().await.unwrap().contains("video_id=dQw4w9WgXcQ"));
     }
 
     #[test]

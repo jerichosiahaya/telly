@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Telly</title>
+<style>
+  :root { color-scheme: light dark; }
+  body { font: 1.1rem system-ui, sans-serif; max-width: 30rem; margin: 3rem auto; padding: 0 1rem; }
+  input, button { font: inherit; box-sizing: border-box; width: 100%; padding: .7rem; margin-top: .5rem; }
+</style>
+</head>
+<body>
+<h1>Telly</h1>
+<form id="form">
+  <label for="link">YouTube link</label>
+  <input id="link" required autocomplete="off" placeholder="https://youtu.be/...">
+  <button>Play on TV</button>
+</form>
+<p id="status" role="status"></p>
+<script>
+  const form = document.getElementById("form"), status = document.getElementById("status");
+  form.addEventListener("submit", async (event) => {
+    event.preventDefault();
+    const button = form.querySelector("button");
+    button.disabled = true;
+    status.textContent = "Sending...";
+    try {
+      const reply = await fetch("/web/send", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ text: document.getElementById("link").value }),
+      });
+      status.textContent = (await reply.text()).trim() +
+        (reply.ok ? ". It can take half a minute to start." : "");
+    } catch {
+      status.textContent = "Can't reach the box.";
+    }
+    button.disabled = false;
+  });
+</script>
+</body>
+</html>
