@@ -48,6 +48,19 @@
   footer { border-top: 1px solid var(--line); padding: .25rem .5rem env(safe-area-inset-bottom); }
   #remote { display: grid; grid-template-columns: repeat(6, 1fr); }
   #remote button { display: grid; place-items: center; }
+  #tab-keys { justify-content: center; align-items: center; gap: 1.5rem; overflow-y: auto; }
+  #tab-keys button { display: grid; place-items: center; background: var(--card); border: 1px solid var(--line); touch-action: manipulation; user-select: none; }
+  #tab-keys button:active { background: var(--mine); }
+  #pad { display: grid; grid-template: repeat(3, 1fr) / repeat(3, 1fr); gap: .5rem; width: min(17rem, 80vw); aspect-ratio: 1; flex: none; }
+  #pad button { border-radius: 1.2rem; }
+  #pad svg { width: 2rem; height: 2rem; }
+  #pad [data-do="up"] { grid-area: 1 / 2; }
+  #pad [data-do="left"] { grid-area: 2 / 1; }
+  #pad [data-do="ok"] { grid-area: 2 / 2; border-radius: 50%; background: var(--accent); color: #fff; font-weight: 700; font-size: 1.3rem; }
+  #pad [data-do="right"] { grid-area: 2 / 3; }
+  #pad [data-do="down"] { grid-area: 3 / 2; }
+  #keys { display: grid; grid-template-columns: repeat(3, 5.3rem); gap: .5rem; }
+  #keys button { border-radius: 2rem; height: 3.5rem; }
   svg { width: 1.4rem; height: 1.4rem; fill: currentColor; }
   #toast { min-height: 1.3rem; text-align: center; font-size: .85rem; color: var(--soft); padding: 0 1rem; }
   .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
@@ -61,6 +74,7 @@
     <button data-tab="chat" aria-pressed="true">Chat</button>
     <button data-tab="search" aria-pressed="false">Search</button>
     <button data-tab="mine" aria-pressed="false" hidden>Mine</button>
+    <button data-tab="keys" aria-pressed="false">Remote</button>
   </nav>
 </header>
 <main>
@@ -96,6 +110,20 @@
       <button data-from="subscriptions" aria-pressed="false">Subscriptions</button>
     </div>
     <div class="scroll" id="shelf"><p class="empty">Your YouTube. Pick one above.</p></div>
+  </section>
+  <section id="tab-keys" aria-label="Arrow keys" hidden>
+    <div id="pad" role="group" aria-label="Arrows">
+      <button data-do="up" aria-label="Up"><svg viewBox="0 0 24 24"><path d="M12 7l7 9H5z"/></svg></button>
+      <button data-do="left" aria-label="Left"><svg viewBox="0 0 24 24"><path d="M7 12l9-7v14z"/></svg></button>
+      <button data-do="ok">OK</button>
+      <button data-do="right" aria-label="Right"><svg viewBox="0 0 24 24"><path d="M17 12l-9 7V5z"/></svg></button>
+      <button data-do="down" aria-label="Down"><svg viewBox="0 0 24 24"><path d="M12 17L5 8h14z"/></svg></button>
+    </div>
+    <div id="keys">
+      <button data-do="back">Back</button>
+      <button data-do="home">Home</button>
+      <button data-do="menu">Menu</button>
+    </div>
   </section>
 </main>
 <footer>
@@ -196,7 +224,7 @@
   fetch("/web/features").then((r) => r.json()).then((f) => (document.querySelector('[data-tab="mine"]').hidden = !f.mine)).catch(() => {});
 
   // Remote: straight to the player, no AI in the way.
-  for (const button of document.querySelectorAll("#remote button")) {
+  for (const button of document.querySelectorAll("[data-do]")) {
     button.addEventListener("click", async () => {
       try {
         toast((await post("/web/control", { action: button.dataset.do })).text);

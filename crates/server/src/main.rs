@@ -491,12 +491,31 @@ async fn web_chat(State(app): State<Arc<App>>, headers: HeaderMap, body: String)
     Json(json!({"reply": lines.join("\n"), "picks": picks, "videos": videos, "calls": answer.calls})).into_response()
 }
 
-/// The page's remote buttons: the same orders the chat can give, without the relay.
+/// The arrow pad and its neighbours, as Kodi's own input actions.
+const KEYS: [(&str, &str); 8] = [
+    ("up", "Input.Up"),
+    ("down", "Input.Down"),
+    ("left", "Input.Left"),
+    ("right", "Input.Right"),
+    ("ok", "Input.Select"),
+    ("back", "Input.Back"),
+    ("home", "Input.Home"),
+    ("menu", "Input.ContextMenu"),
+];
+
+/// The page's remote buttons: the same orders the chat can give, plus Kodi's keys, without the relay.
 async fn web_control(State(app): State<Arc<App>>, headers: HeaderMap, body: String) -> (StatusCode, String) {
     if let Err(refused) = from_page(&headers) {
         return refused;
     }
     let body: serde_json::Value = serde_json::from_str(&body).unwrap_or_default();
+    if let Some((_, method)) = KEYS.iter().find(|(name, _)| body["action"] == *name) {
+        // Says nothing on success: the TV shows what happened.
+        return match telly_kodi::call(&app.config.kodi, method, json!({})).await {
+            Ok(_) => (StatusCode::OK, String::new()),
+            Err(e) => kodi_down(e),
+        };
+    }
     match chat::CONTROLS.iter().find(|(name, _)| body["action"] == *name) {
         Some((_, order)) => command(&app, *order).await,
         None => (StatusCode::UNPROCESSABLE_ENTITY, "Unknown button\n".into()),
@@ -845,6 +864,12 @@ mod tests {
             assert!(ok.starts_with("HTTP/1.1 200"), "{ok}");
         }
         assert!(calls.recv().await.unwrap().contains("Application.SetMute"));
+        calls.recv().await.unwrap();
+        for (action, method) in KEYS {
+            let ok = request(addr, &head("application/json"), &json!({"action": action}).to_string()).await;
+            assert!(ok.starts_with("HTTP/1.1 200"), "{ok}");
+            assert!(calls.recv().await.unwrap().contains(method));
+        }
     }
 
     /// Composio's MCP endpoint: a session on initialize, then an event stream per tool call.
