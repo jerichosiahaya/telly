@@ -5,6 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
 <meta name="color-scheme" content="light dark">
 <title>Telly</title>
+<link rel="icon" type="image/svg+xml" href="/icon.svg">
 <style>
   :root { --bg: #fff6e9; --card: #fff; --ink: #3b2f4a; --soft: #3b2f4a99; --line: #3b2f4a1f; --accent: #ff7a68; --mine: #ffe0da; }
   @media (prefers-color-scheme: dark) { :root { --bg: #1c1822; --card: #2a2433; --ink: #f4eefb; --soft: #f4eefb99; --line: #f4eefb1f; --accent: #ff8a7a; --mine: #5a3440; } }
@@ -17,7 +18,9 @@
   button:disabled { opacity: .4; cursor: default; }
   :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
   header { display: flex; align-items: center; justify-content: space-between; padding: .6rem 1rem; }
-  h1 { font-size: 1.25rem; }
+  h1 { font-size: 1.25rem; display: flex; align-items: center; gap: .5rem; }
+  /* A light halo keeps the dark outline visible in dark mode. */
+  @media (prefers-color-scheme: dark) { h1 img { filter: drop-shadow(0 0 2px #f4eefb99); } }
   nav { display: flex; background: var(--line); border-radius: 2rem; padding: .2rem; }
   nav button { padding: 0 1.1rem; border-radius: 2rem; min-height: 2.4rem; }
   nav button[aria-pressed="true"] { background: var(--card); font-weight: 600; }
@@ -48,7 +51,7 @@
 </head>
 <body>
 <header>
-  <h1>Telly</h1>
+  <h1><img src="/icon.svg" alt="" width="36" height="36">Telly</h1>
   <nav aria-label="Mode">
     <button data-tab="chat" aria-pressed="true">Chat</button>
     <button data-tab="search" aria-pressed="false">Search</button>

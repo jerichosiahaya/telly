@@ -84,6 +84,7 @@ fn router(config: Config) -> Router {
         .route_layer(middleware::from_fn_with_state(app.clone(), auth))
         .route("/healthz", get(healthz))
         .route("/", get(|| async { Html(include_str!("../../../web/index.html")) }))
+        .route("/icon.svg", get(|| async { ([(CONTENT_TYPE, "image/svg+xml")], include_str!("../../../web/icon.svg")) }))
         .route("/web/send", post(web_send))
         .route("/web/search", post(web_search))
         .route("/web/say", post(web_say))
@@ -637,6 +638,8 @@ mod tests {
         let addr = daemon(kodi).await;
         let page = request(addr, "GET / HTTP/1.1\r\nHost: t", "").await;
         assert!(page.starts_with("HTTP/1.1 200") && page.contains("TV remote"), "{page}");
+        let icon = request(addr, "GET /icon.svg HTTP/1.1\r\nHost: t", "").await;
+        assert!(icon.contains("content-type: image/svg+xml") && icon.contains("<svg"), "{icon}");
         let body = r#"{"text":"https://youtu.be/dQw4w9WgXcQ"}"#;
         let send = |host: &str, kind: &str| {
             format!("POST /web/send HTTP/1.1\r\nHost: {host}\r\nContent-Type: {kind}")
