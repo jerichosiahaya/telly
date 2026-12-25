@@ -23,6 +23,7 @@ GAMES = {
     105: ("tug", "Tug", None),
     106: ("trails", "Trails", None),
     107: ("connect4", "Connect4", None),
+    108: ("tumble", "Tumble", None),
 }
 FRAME = 1 / 30
 
@@ -105,14 +106,15 @@ class Screen(xbmcgui.WindowXML):
         room = self.room
         with room.lock:
             game, here = room.game, room.present(time.monotonic())
-            if game and all(here):
+            ready = game and room.ready(here)
+            if ready:
                 game.tick(dt)
         # Drawing waits for the screen, so the phones must not wait for it too. At worst one frame mixes old and new.
         for seat in (0, 1):
             self.put(f"player{seat + 1}", "in" if here[seat] else "")
         if not game:
             return
-        self.put("waiting", "" if all(here) else "yes")
+        self.put("waiting", "" if ready else "yes")
         self.put("score", f"{game.score[0]} : {game.score[1]}")
         if hasattr(game, "result"):
             self.put("result", game.result())

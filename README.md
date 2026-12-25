@@ -49,7 +49,7 @@ If you have ever lost a whole evening to "it should only take five minutes", thi
 - **🎄 Dressed for the holidays.** The home screen changes by itself for Christmas, New Year and Chinese New Year.
 - **🍿 YouTube, Netflix and Prime Video in one menu.** The last two are optional, need your own subscription, and show up
   once their add-ons are installed. *(Prime Video plays on my box; Netflix isn't confirmed yet.)*
-- **🎮 Games for two.** Pong, trivia, Connect Four and four more, with your phones as controllers. [Telly Games](games/README.md).
+- **🎮 Games for two.** Pong, trivia, Connect Four and five more, with your phones as controllers. [Telly Games](games/README.md).
 - **🪶 Tuned for a weak box.** The settings that keep Kodi usable with 800 MB of RAM, and fixes for the problems I hit.
   [Box setup](docs/box-setup.md).
 
@@ -78,12 +78,12 @@ Chinese New Year. The box's date decides, and the everyday look comes back after
 ## The games
 
 <p align="center">
-  <img src="docs/screenshots/games-menu.png" alt="Games menu with seven games and a QR code to join" width="357">
+  <img src="docs/screenshots/games-menu.png" alt="Games menu with the games and a QR code to join" width="357">
   <img src="docs/screenshots/games-connect-four.png" alt="Connect Four on the TV" width="357">
 </p>
 
 Two players, two phones: scan the code, tap Join, and your phone becomes the paddle, the buzzer or the arrows.
-[All seven games, and how to add one](games/README.md).
+[All eight games, and how to add one](games/README.md).
 
 ## What's inside
 

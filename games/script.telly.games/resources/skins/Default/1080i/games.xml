@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <!-- Every screen of Telly Games. The games set the properties, and move or colour the images with an id from 201 up.
-     The 500s have their colour on the control: one on the texture would win over setColorDiffuse. -->
+     The 500s to 800s have their colour on the control: one on the texture would win over setColorDiffuse. -->
 <window>
 <defaultcontrol always="true">101</defaultcontrol>
 <controls>
@@ -8,13 +8,14 @@
 	<control type="group">
 		<visible>String.IsEmpty(Window.Property(game))</visible>
 		<control type="label"><left>120</left><top>80</top><width>760</width><height>80</height><font>font_MainMenu</font><textcolor>FF3B2F4A</textcolor><align>left</align><aligny>center</aligny><label>[B]Telly Games[/B]</label></control>
-		<control type="button" id="101"><left>120</left><top>190</top><width>760</width><height>90</height><font>font_MainMenu</font><textcolor>FF3B2F4A</textcolor><focusedcolor>FF3B2F4A</focusedcolor><align>center</align><aligny>center</aligny><label>Pong</label><texturefocus colordiffuse="FFFFB8A3">white.png</texturefocus><texturenofocus colordiffuse="FFDCEADF">white.png</texturenofocus><onup>107</onup><ondown>102</ondown></control>
-		<control type="button" id="102"><left>120</left><top>292</top><width>760</width><height>90</height><font>font_MainMenu</font><textcolor>FF3B2F4A</textcolor><focusedcolor>FF3B2F4A</focusedcolor><align>center</align><aligny>center</aligny><label>Trivia Buzzer</label><texturefocus colordiffuse="FFFFB8A3">white.png</texturefocus><texturenofocus colordiffuse="FFDCEADF">white.png</texturenofocus><onup>101</onup><ondown>103</ondown></control>
-		<control type="button" id="103"><left>120</left><top>394</top><width>760</width><height>90</height><font>font_MainMenu</font><textcolor>FF3B2F4A</textcolor><focusedcolor>FF3B2F4A</focusedcolor><align>center</align><aligny>center</aligny><label>Emoji Guess</label><texturefocus colordiffuse="FFFFB8A3">white.png</texturefocus><texturenofocus colordiffuse="FFDCEADF">white.png</texturenofocus><onup>102</onup><ondown>104</ondown></control>
-		<control type="button" id="104"><left>120</left><top>496</top><width>760</width><height>90</height><font>font_MainMenu</font><textcolor>FF3B2F4A</textcolor><focusedcolor>FF3B2F4A</focusedcolor><align>center</align><aligny>center</aligny><label>Quick Draw</label><texturefocus colordiffuse="FFFFB8A3">white.png</texturefocus><texturenofocus colordiffuse="FFDCEADF">white.png</texturenofocus><onup>103</onup><ondown>105</ondown></control>
-		<control type="button" id="105"><left>120</left><top>598</top><width>760</width><height>90</height><font>font_MainMenu</font><textcolor>FF3B2F4A</textcolor><focusedcolor>FF3B2F4A</focusedcolor><align>center</align><aligny>center</aligny><label>Tug of War</label><texturefocus colordiffuse="FFFFB8A3">white.png</texturefocus><texturenofocus colordiffuse="FFDCEADF">white.png</texturenofocus><onup>104</onup><ondown>106</ondown></control>
-		<control type="button" id="106"><left>120</left><top>700</top><width>760</width><height>90</height><font>font_MainMenu</font><textcolor>FF3B2F4A</textcolor><focusedcolor>FF3B2F4A</focusedcolor><align>center</align><aligny>center</aligny><label>Light Trails</label><texturefocus colordiffuse="FFFFB8A3">white.png</texturefocus><texturenofocus colordiffuse="FFDCEADF">white.png</texturenofocus><onup>105</onup><ondown>107</ondown></control>
-		<control type="button" id="107"><left>120</left><top>802</top><width>760</width><height>90</height><font>font_MainMenu</font><textcolor>FF3B2F4A</textcolor><focusedcolor>FF3B2F4A</focusedcolor><align>center</align><aligny>center</aligny><label>Connect Four</label><texturefocus colordiffuse="FFFFB8A3">white.png</texturefocus><texturenofocus colordiffuse="FFDCEADF">white.png</texturenofocus><onup>106</onup><ondown>101</ondown></control>
+		<control type="button" id="101"><left>120</left><top>180</top><width>760</width><height>82</height><font>font_MainMenu</font><textcolor>FF3B2F4A</textcolor><focusedcolor>FF3B2F4A</focusedcolor><align>center</align><aligny>center</aligny><label>Pong</label><texturefocus colordiffuse="FFFFB8A3">white.png</texturefocus><texturenofocus colordiffuse="FFDCEADF">white.png</texturenofocus><onup>108</onup><ondown>102</ondown></control>
+		<control type="button" id="102"><left>120</left><top>272</top><width>760</width><height>82</height><font>font_MainMenu</font><textcolor>FF3B2F4A</textcolor><focusedcolor>FF3B2F4A</focusedcolor><align>center</align><aligny>center</aligny><label>Trivia Buzzer</label><texturefocus colordiffuse="FFFFB8A3">white.png</texturefocus><texturenofocus colordiffuse="FFDCEADF">white.png</texturenofocus><onup>101</onup><ondown>103</ondown></control>
+		<control type="button" id="103"><left>120</left><top>364</top><width>760</width><height>82</height><font>font_MainMenu</font><textcolor>FF3B2F4A</textcolor><focusedcolor>FF3B2F4A</focusedcolor><align>center</align><aligny>center</aligny><label>Emoji Guess</label><texturefocus colordiffuse="FFFFB8A3">white.png</texturefocus><texturenofocus colordiffuse="FFDCEADF">white.png</texturenofocus><onup>102</onup><ondown>104</ondown></control>
+		<control type="button" id="104"><left>120</left><top>456</top><width>760</width><height>82</height><font>font_MainMenu</font><textcolor>FF3B2F4A</textcolor><focusedcolor>FF3B2F4A</focusedcolor><align>center</align><aligny>center</aligny><label>Quick Draw</label><texturefocus colordiffuse="FFFFB8A3">white.png</texturefocus><texturenofocus colordiffuse="FFDCEADF">white.png</texturenofocus><onup>103</onup><ondown>105</ondown></control>
+		<control type="button" id="105"><left>120</left><top>548</top><width>760</width><height>82</height><font>font_MainMenu</font><textcolor>FF3B2F4A</textcolor><focusedcolor>FF3B2F4A</focusedcolor><align>center</align><aligny>center</aligny><label>Tug of War</label><texturefocus colordiffuse="FFFFB8A3">white.png</texturefocus><texturenofocus colordiffuse="FFDCEADF">white.png</texturenofocus><onup>104</onup><ondown>106</ondown></control>
+		<control type="button" id="106"><left>120</left><top>640</top><width>760</width><height>82</height><font>font_MainMenu</font><textcolor>FF3B2F4A</textcolor><focusedcolor>FF3B2F4A</focusedcolor><align>center</align><aligny>center</aligny><label>Light Trails</label><texturefocus colordiffuse="FFFFB8A3">white.png</texturefocus><texturenofocus colordiffuse="FFDCEADF">white.png</texturenofocus><onup>105</onup><ondown>107</ondown></control>
+		<control type="button" id="107"><left>120</left><top>732</top><width>760</width><height>82</height><font>font_MainMenu</font><textcolor>FF3B2F4A</textcolor><focusedcolor>FF3B2F4A</focusedcolor><align>center</align><aligny>center</aligny><label>Connect Four</label><texturefocus colordiffuse="FFFFB8A3">white.png</texturefocus><texturenofocus colordiffuse="FFDCEADF">white.png</texturenofocus><onup>106</onup><ondown>108</ondown></control>
+		<control type="button" id="108"><left>120</left><top>824</top><width>760</width><height>82</height><font>font_MainMenu</font><textcolor>FF3B2F4A</textcolor><focusedcolor>FF3B2F4A</focusedcolor><align>center</align><aligny>center</aligny><label>Tumble</label><texturefocus colordiffuse="FFFFB8A3">white.png</texturefocus><texturenofocus colordiffuse="FFDCEADF">white.png</texturenofocus><onup>107</onup><ondown>101</ondown></control>
 		<control type="label"><left>120</left><top>940</top><width>760</width><height>50</height><font>font13</font><textcolor>FF3B2F4A</textcolor><align>left</align><aligny>center</aligny><label>Back closes the games</label></control>
 		<control type="image"><left>1040</left><top>200</top><width>760</width><height>680</height><texture colordiffuse="FFDCEADF">white.png</texture></control>
 		<control type="image"><left>1220</left><top>250</top><width>400</width><height>400</height><texture>qr.png</texture></control>
@@ -217,11 +218,261 @@
 		<control type="label"><left>200</left><top>400</top><width>240</width><height>60</height><font>font16</font><textcolor>FF3B2F4A</textcolor><align>left</align><aligny>center</aligny><label>Player 2</label></control>
 	</control>
 	<control type="group">
+		<visible>String.IsEqual(Window.Property(game),tumble)</visible>
+		<control type="label"><left>360</left><top>20</top><width>1200</width><height>90</height><font>font_MainMenu</font><textcolor>FF3B2F4A</textcolor><align>center</align><aligny>center</aligny><label>$INFO[Window.Property(headline)]</label></control>
+	<control type="group">
+		<visible>!String.IsEmpty(Window.Property(board0))</visible>
+		<control type="image"><left>312</left><top>132</top><width>528</width><height>912</height><texture colordiffuse="FFDCEADF">white.png</texture></control>
+		<control type="label"><left>60</left><top>140</top><width>230</width><height>60</height><font>font16</font><textcolor>FF3B2F4A</textcolor><align>left</align><aligny>center</aligny><label>Player 1</label></control>
+		<control type="label"><left>60</left><top>210</top><width>230</width><height>60</height><font>font13</font><textcolor>FF3B2F4A</textcolor><align>left</align><aligny>center</aligny><label>$INFO[Window.Property(rows0)]</label></control>
+		<control type="label"><left>60</left><top>320</top><width>230</width><height>60</height><font>font13</font><textcolor>FF3B2F4A</textcolor><align>left</align><aligny>center</aligny><label>Next</label></control>
+		<control type="image" id="600"><left>322</left><top>142</top><width>60</width><height>60</height><colordiffuse>FFFFF6E9</colordiffuse><texture>disc.png</texture></control>
+		<control type="image" id="601"><left>386</left><top>142</top><width>60</width><height>60</height><colordiffuse>FFFFF6E9</colordiffuse><texture>disc.png</texture></control>
+		<control type="image" id="602"><left>450</left><top>142</top><width>60</width><height>60</height><colordiffuse>FFFFF6E9</colordiffuse><texture>disc.png</texture></control>
+		<control type="image" id="603"><left>514</left><top>142</top><width>60</width><height>60</height><colordiffuse>FFFFF6E9</colordiffuse><texture>disc.png</texture></control>
+		<control type="image" id="604"><left>578</left><top>142</top><width>60</width><height>60</height><colordiffuse>FFFFF6E9</colordiffuse><texture>disc.png</texture></control>
+		<control type="image" id="605"><left>642</left><top>142</top><width>60</width><height>60</height><colordiffuse>FFFFF6E9</colordiffuse><texture>disc.png</texture></control>
+		<control type="image" id="606"><left>706</left><top>142</top><width>60</width><height>60</height><colordiffuse>FFFFF6E9</colordiffuse><texture>disc.png</texture></control>
+		<control type="image" id="607"><left>770</left><top>142</top><width>60</width><height>60</height><colordiffuse>FFFFF6E9</colordiffuse><texture>disc.png</texture></control>
+		<control type="image" id="608"><left>322</left><top>206</top><width>60</width><height>60</height><colordiffuse>FFFFF6E9</colordiffuse><texture>disc.png</texture></control>
+		<control type="image" id="609"><left>386</left><top>206</top><width>60</width><height>60</height><colordiffuse>FFFFF6E9</colordiffuse><texture>disc.png</texture></control>
+		<control type="image" id="610"><left>450</left><top>206</top><width>60</width><height>60</height><colordiffuse>FFFFF6E9</colordiffuse><texture>disc.png</texture></control>
+		<control type="image" id="611"><left>514</left><top>206</top><width>60</width><height>60</height><colordiffuse>FFFFF6E9</colordiffuse><texture>disc.png</texture></control>
+		<control type="image" id="612"><left>578</left><top>206</top><width>60</width><height>60</height><colordiffuse>FFFFF6E9</colordiffuse><texture>disc.png</texture></control>
+		<control type="image" id="613"><left>642</left><top>206</top><width>60</width><height>60</height><colordiffuse>FFFFF6E9</colordiffuse><texture>disc.png</texture></control>
+		<control type="image" id="614"><left>706</left><top>206</top><width>60</width><height>60</height><colordiffuse>FFFFF6E9</colordiffuse><texture>disc.png</texture></control>
+		<control type="image" id="615"><left>770</left><top>206</top><width>60</width><height>60</height><colordiffuse>FFFFF6E9</colordiffuse><texture>disc.png</texture></control>
+		<control type="image" id="616"><left>322</left><top>270</top><width>60</width><height>60</height><colordiffuse>FFFFF6E9</colordiffuse><texture>disc.png</texture></control>
+		<control type="image" id="617"><left>386</left><top>270</top><width>60</width><height>60</height><colordiffuse>FFFFF6E9</colordiffuse><texture>disc.png</texture></control>
+		<control type="image" id="618"><left>450</left><top>270</top><width>60</width><height>60</height><colordiffuse>FFFFF6E9</colordiffuse><texture>disc.png</texture></control>
+		<control type="image" id="619"><left>514</left><top>270</top><width>60</width><height>60</height><colordiffuse>FFFFF6E9</colordiffuse><texture>disc.png</texture></control>
+		<control type="image" id="620"><left>578</left><top>270</top><width>60</width><height>60</height><colordiffuse>FFFFF6E9</colordiffuse><texture>disc.png</texture></control>
+		<control type="image" id="621"><left>642</left><top>270</top><width>60</width><height>60</height><colordiffuse>FFFFF6E9</colordiffuse><texture>disc.png</texture></control>
+		<control type="image" id="622"><left>706</left><top>270</top><width>60</width><height>60</height><colordiffuse>FFFFF6E9</colordiffuse><texture>disc.png</texture></control>
+		<control type="image" id="623"><left>770</left><top>270</top><width>60</width><height>60</height><colordiffuse>FFFFF6E9</colordiffuse><texture>disc.png</texture></control>
+		<control type="image" id="624"><left>322</left><top>334</top><width>60</width><height>60</height><colordiffuse>FFFFF6E9</colordiffuse><texture>disc.png</texture></control>
+		<control type="image" id="625"><left>386</left><top>334</top><width>60</width><height>60</height><colordiffuse>FFFFF6E9</colordiffuse><texture>disc.png</texture></control>
+		<control type="image" id="626"><left>450</left><top>334</top><width>60</width><height>60</height><colordiffuse>FFFFF6E9</colordiffuse><texture>disc.png</texture></control>
+		<control type="image" id="627"><left>514</left><top>334</top><width>60</width><height>60</height><colordiffuse>FFFFF6E9</colordiffuse><texture>disc.png</texture></control>
+		<control type="image" id="628"><left>578</left><top>334</top><width>60</width><height>60</height><colordiffuse>FFFFF6E9</colordiffuse><texture>disc.png</texture></control>
+		<control type="image" id="629"><left>642</left><top>334</top><width>60</width><height>60</height><colordiffuse>FFFFF6E9</colordiffuse><texture>disc.png</texture></control>
+		<control type="image" id="630"><left>706</left><top>334</top><width>60</width><height>60</height><colordiffuse>FFFFF6E9</colordiffuse><texture>disc.png</texture></control>
+		<control type="image" id="631"><left>770</left><top>334</top><width>60</width><height>60</height><colordiffuse>FFFFF6E9</colordiffuse><texture>disc.png</texture></control>
+		<control type="image" id="632"><left>322</left><top>398</top><width>60</width><height>60</height><colordiffuse>FFFFF6E9</colordiffuse><texture>disc.png</texture></control>
+		<control type="image" id="633"><left>386</left><top>398</top><width>60</width><height>60</height><colordiffuse>FFFFF6E9</colordiffuse><texture>disc.png</texture></control>
+		<control type="image" id="634"><left>450</left><top>398</top><width>60</width><height>60</height><colordiffuse>FFFFF6E9</colordiffuse><texture>disc.png</texture></control>
+		<control type="image" id="635"><left>514</left><top>398</top><width>60</width><height>60</height><colordiffuse>FFFFF6E9</colordiffuse><texture>disc.png</texture></control>
+		<control type="image" id="636"><left>578</left><top>398</top><width>60</width><height>60</height><colordiffuse>FFFFF6E9</colordiffuse><texture>disc.png</texture></control>
+		<control type="image" id="637"><left>642</left><top>398</top><width>60</width><height>60</height><colordiffuse>FFFFF6E9</colordiffuse><texture>disc.png</texture></control>
+		<control type="image" id="638"><left>706</left><top>398</top><width>60</width><height>60</height><colordiffuse>FFFFF6E9</colordiffuse><texture>disc.png</texture></control>
+		<control type="image" id="639"><left>770</left><top>398</top><width>60</width><height>60</height><colordiffuse>FFFFF6E9</colordiffuse><texture>disc.png</texture></control>
+		<control type="image" id="640"><left>322</left><top>462</top><width>60</width><height>60</height><colordiffuse>FFFFF6E9</colordiffuse><texture>disc.png</texture></control>
+		<control type="image" id="641"><left>386</left><top>462</top><width>60</width><height>60</height><colordiffuse>FFFFF6E9</colordiffuse><texture>disc.png</texture></control>
+		<control type="image" id="642"><left>450</left><top>462</top><width>60</width><height>60</height><colordiffuse>FFFFF6E9</colordiffuse><texture>disc.png</texture></control>
+		<control type="image" id="643"><left>514</left><top>462</top><width>60</width><height>60</height><colordiffuse>FFFFF6E9</colordiffuse><texture>disc.png</texture></control>
+		<control type="image" id="644"><left>578</left><top>462</top><width>60</width><height>60</height><colordiffuse>FFFFF6E9</colordiffuse><texture>disc.png</texture></control>
+		<control type="image" id="645"><left>642</left><top>462</top><width>60</width><height>60</height><colordiffuse>FFFFF6E9</colordiffuse><texture>disc.png</texture></control>
+		<control type="image" id="646"><left>706</left><top>462</top><width>60</width><height>60</height><colordiffuse>FFFFF6E9</colordiffuse><texture>disc.png</texture></control>
+		<control type="image" id="647"><left>770</left><top>462</top><width>60</width><height>60</height><colordiffuse>FFFFF6E9</colordiffuse><texture>disc.png</texture></control>
+		<control type="image" id="648"><left>322</left><top>526</top><width>60</width><height>60</height><colordiffuse>FFFFF6E9</colordiffuse><texture>disc.png</texture></control>
+		<control type="image" id="649"><left>386</left><top>526</top><width>60</width><height>60</height><colordiffuse>FFFFF6E9</colordiffuse><texture>disc.png</texture></control>
+		<control type="image" id="650"><left>450</left><top>526</top><width>60</width><height>60</height><colordiffuse>FFFFF6E9</colordiffuse><texture>disc.png</texture></control>
+		<control type="image" id="651"><left>514</left><top>526</top><width>60</width><height>60</height><colordiffuse>FFFFF6E9</colordiffuse><texture>disc.png</texture></control>
+		<control type="image" id="652"><left>578</left><top>526</top><width>60</width><height>60</height><colordiffuse>FFFFF6E9</colordiffuse><texture>disc.png</texture></control>
+		<control type="image" id="653"><left>642</left><top>526</top><width>60</width><height>60</height><colordiffuse>FFFFF6E9</colordiffuse><texture>disc.png</texture></control>
+		<control type="image" id="654"><left>706</left><top>526</top><width>60</width><height>60</height><colordiffuse>FFFFF6E9</colordiffuse><texture>disc.png</texture></control>
+		<control type="image" id="655"><left>770</left><top>526</top><width>60</width><height>60</height><colordiffuse>FFFFF6E9</colordiffuse><texture>disc.png</texture></control>
+		<control type="image" id="656"><left>322</left><top>590</top><width>60</width><height>60</height><colordiffuse>FFFFF6E9</colordiffuse><texture>disc.png</texture></control>
+		<control type="image" id="657"><left>386</left><top>590</top><width>60</width><height>60</height><colordiffuse>FFFFF6E9</colordiffuse><texture>disc.png</texture></control>
+		<control type="image" id="658"><left>450</left><top>590</top><width>60</width><height>60</height><colordiffuse>FFFFF6E9</colordiffuse><texture>disc.png</texture></control>
+		<control type="image" id="659"><left>514</left><top>590</top><width>60</width><height>60</height><colordiffuse>FFFFF6E9</colordiffuse><texture>disc.png</texture></control>
+		<control type="image" id="660"><left>578</left><top>590</top><width>60</width><height>60</height><colordiffuse>FFFFF6E9</colordiffuse><texture>disc.png</texture></control>
+		<control type="image" id="661"><left>642</left><top>590</top><width>60</width><height>60</height><colordiffuse>FFFFF6E9</colordiffuse><texture>disc.png</texture></control>
+		<control type="image" id="662"><left>706</left><top>590</top><width>60</width><height>60</height><colordiffuse>FFFFF6E9</colordiffuse><texture>disc.png</texture></control>
+		<control type="image" id="663"><left>770</left><top>590</top><width>60</width><height>60</height><colordiffuse>FFFFF6E9</colordiffuse><texture>disc.png</texture></control>
+		<control type="image" id="664"><left>322</left><top>654</top><width>60</width><height>60</height><colordiffuse>FFFFF6E9</colordiffuse><texture>disc.png</texture></control>
+		<control type="image" id="665"><left>386</left><top>654</top><width>60</width><height>60</height><colordiffuse>FFFFF6E9</colordiffuse><texture>disc.png</texture></control>
+		<control type="image" id="666"><left>450</left><top>654</top><width>60</width><height>60</height><colordiffuse>FFFFF6E9</colordiffuse><texture>disc.png</texture></control>
+		<control type="image" id="667"><left>514</left><top>654</top><width>60</width><height>60</height><colordiffuse>FFFFF6E9</colordiffuse><texture>disc.png</texture></control>
+		<control type="image" id="668"><left>578</left><top>654</top><width>60</width><height>60</height><colordiffuse>FFFFF6E9</colordiffuse><texture>disc.png</texture></control>
+		<control type="image" id="669"><left>642</left><top>654</top><width>60</width><height>60</height><colordiffuse>FFFFF6E9</colordiffuse><texture>disc.png</texture></control>
+		<control type="image" id="670"><left>706</left><top>654</top><width>60</width><height>60</height><colordiffuse>FFFFF6E9</colordiffuse><texture>disc.png</texture></control>
+		<control type="image" id="671"><left>770</left><top>654</top><width>60</width><height>60</height><colordiffuse>FFFFF6E9</colordiffuse><texture>disc.png</texture></control>
+		<control type="image" id="672"><left>322</left><top>718</top><width>60</width><height>60</height><colordiffuse>FFFFF6E9</colordiffuse><texture>disc.png</texture></control>
+		<control type="image" id="673"><left>386</left><top>718</top><width>60</width><height>60</height><colordiffuse>FFFFF6E9</colordiffuse><texture>disc.png</texture></control>
+		<control type="image" id="674"><left>450</left><top>718</top><width>60</width><height>60</height><colordiffuse>FFFFF6E9</colordiffuse><texture>disc.png</texture></control>
+		<control type="image" id="675"><left>514</left><top>718</top><width>60</width><height>60</height><colordiffuse>FFFFF6E9</colordiffuse><texture>disc.png</texture></control>
+		<control type="image" id="676"><left>578</left><top>718</top><width>60</width><height>60</height><colordiffuse>FFFFF6E9</colordiffuse><texture>disc.png</texture></control>
+		<control type="image" id="677"><left>642</left><top>718</top><width>60</width><height>60</height><colordiffuse>FFFFF6E9</colordiffuse><texture>disc.png</texture></control>
+		<control type="image" id="678"><left>706</left><top>718</top><width>60</width><height>60</height><colordiffuse>FFFFF6E9</colordiffuse><texture>disc.png</texture></control>
+		<control type="image" id="679"><left>770</left><top>718</top><width>60</width><height>60</height><colordiffuse>FFFFF6E9</colordiffuse><texture>disc.png</texture></control>
+		<control type="image" id="680"><left>322</left><top>782</top><width>60</width><height>60</height><colordiffuse>FFFFF6E9</colordiffuse><texture>disc.png</texture></control>
+		<control type="image" id="681"><left>386</left><top>782</top><width>60</width><height>60</height><colordiffuse>FFFFF6E9</colordiffuse><texture>disc.png</texture></control>
+		<control type="image" id="682"><left>450</left><top>782</top><width>60</width><height>60</height><colordiffuse>FFFFF6E9</colordiffuse><texture>disc.png</texture></control>
+		<control type="image" id="683"><left>514</left><top>782</top><width>60</width><height>60</height><colordiffuse>FFFFF6E9</colordiffuse><texture>disc.png</texture></control>
+		<control type="image" id="684"><left>578</left><top>782</top><width>60</width><height>60</height><colordiffuse>FFFFF6E9</colordiffuse><texture>disc.png</texture></control>
+		<control type="image" id="685"><left>642</left><top>782</top><width>60</width><height>60</height><colordiffuse>FFFFF6E9</colordiffuse><texture>disc.png</texture></control>
+		<control type="image" id="686"><left>706</left><top>782</top><width>60</width><height>60</height><colordiffuse>FFFFF6E9</colordiffuse><texture>disc.png</texture></control>
+		<control type="image" id="687"><left>770</left><top>782</top><width>60</width><height>60</height><colordiffuse>FFFFF6E9</colordiffuse><texture>disc.png</texture></control>
+		<control type="image" id="688"><left>322</left><top>846</top><width>60</width><height>60</height><colordiffuse>FFFFF6E9</colordiffuse><texture>disc.png</texture></control>
+		<control type="image" id="689"><left>386</left><top>846</top><width>60</width><height>60</height><colordiffuse>FFFFF6E9</colordiffuse><texture>disc.png</texture></control>
+		<control type="image" id="690"><left>450</left><top>846</top><width>60</width><height>60</height><colordiffuse>FFFFF6E9</colordiffuse><texture>disc.png</texture></control>
+		<control type="image" id="691"><left>514</left><top>846</top><width>60</width><height>60</height><colordiffuse>FFFFF6E9</colordiffuse><texture>disc.png</texture></control>
+		<control type="image" id="692"><left>578</left><top>846</top><width>60</width><height>60</height><colordiffuse>FFFFF6E9</colordiffuse><texture>disc.png</texture></control>
+		<control type="image" id="693"><left>642</left><top>846</top><width>60</width><height>60</height><colordiffuse>FFFFF6E9</colordiffuse><texture>disc.png</texture></control>
+		<control type="image" id="694"><left>706</left><top>846</top><width>60</width><height>60</height><colordiffuse>FFFFF6E9</colordiffuse><texture>disc.png</texture></control>
+		<control type="image" id="695"><left>770</left><top>846</top><width>60</width><height>60</height><colordiffuse>FFFFF6E9</colordiffuse><texture>disc.png</texture></control>
+		<control type="image" id="696"><left>322</left><top>910</top><width>60</width><height>60</height><colordiffuse>FFFFF6E9</colordiffuse><texture>disc.png</texture></control>
+		<control type="image" id="697"><left>386</left><top>910</top><width>60</width><height>60</height><colordiffuse>FFFFF6E9</colordiffuse><texture>disc.png</texture></control>
+		<control type="image" id="698"><left>450</left><top>910</top><width>60</width><height>60</height><colordiffuse>FFFFF6E9</colordiffuse><texture>disc.png</texture></control>
+		<control type="image" id="699"><left>514</left><top>910</top><width>60</width><height>60</height><colordiffuse>FFFFF6E9</colordiffuse><texture>disc.png</texture></control>
+		<control type="image" id="700"><left>578</left><top>910</top><width>60</width><height>60</height><colordiffuse>FFFFF6E9</colordiffuse><texture>disc.png</texture></control>
+		<control type="image" id="701"><left>642</left><top>910</top><width>60</width><height>60</height><colordiffuse>FFFFF6E9</colordiffuse><texture>disc.png</texture></control>
+		<control type="image" id="702"><left>706</left><top>910</top><width>60</width><height>60</height><colordiffuse>FFFFF6E9</colordiffuse><texture>disc.png</texture></control>
+		<control type="image" id="703"><left>770</left><top>910</top><width>60</width><height>60</height><colordiffuse>FFFFF6E9</colordiffuse><texture>disc.png</texture></control>
+		<control type="image" id="704"><left>322</left><top>974</top><width>60</width><height>60</height><colordiffuse>FFFFF6E9</colordiffuse><texture>disc.png</texture></control>
+		<control type="image" id="705"><left>386</left><top>974</top><width>60</width><height>60</height><colordiffuse>FFFFF6E9</colordiffuse><texture>disc.png</texture></control>
+		<control type="image" id="706"><left>450</left><top>974</top><width>60</width><height>60</height><colordiffuse>FFFFF6E9</colordiffuse><texture>disc.png</texture></control>
+		<control type="image" id="707"><left>514</left><top>974</top><width>60</width><height>60</height><colordiffuse>FFFFF6E9</colordiffuse><texture>disc.png</texture></control>
+		<control type="image" id="708"><left>578</left><top>974</top><width>60</width><height>60</height><colordiffuse>FFFFF6E9</colordiffuse><texture>disc.png</texture></control>
+		<control type="image" id="709"><left>642</left><top>974</top><width>60</width><height>60</height><colordiffuse>FFFFF6E9</colordiffuse><texture>disc.png</texture></control>
+		<control type="image" id="710"><left>706</left><top>974</top><width>60</width><height>60</height><colordiffuse>FFFFF6E9</colordiffuse><texture>disc.png</texture></control>
+		<control type="image" id="711"><left>770</left><top>974</top><width>60</width><height>60</height><colordiffuse>FFFFF6E9</colordiffuse><texture>disc.png</texture></control>
+		<control type="image" id="824"><left>-100</left><top>0</top><width>46</width><height>46</height><colordiffuse>FFFFF6E9</colordiffuse><texture>disc.png</texture></control>
+		<control type="image" id="825"><left>-100</left><top>0</top><width>46</width><height>46</height><colordiffuse>FFFFF6E9</colordiffuse><texture>disc.png</texture></control>
+		<control type="image" id="826"><left>-100</left><top>0</top><width>46</width><height>46</height><colordiffuse>FFFFF6E9</colordiffuse><texture>disc.png</texture></control>
+		<control type="image" id="827"><left>-100</left><top>0</top><width>46</width><height>46</height><colordiffuse>FFFFF6E9</colordiffuse><texture>disc.png</texture></control>
+	</control>
+	<control type="group">
+		<visible>!String.IsEmpty(Window.Property(board1))</visible>
+		<control type="image"><left>1080</left><top>132</top><width>528</width><height>912</height><texture colordiffuse="FFDCEADF">white.png</texture></control>
+		<control type="label"><left>1668</left><top>140</top><width>230</width><height>60</height><font>font16</font><textcolor>FF3B2F4A</textcolor><align>left</align><aligny>center</aligny><label>Player 2</label></control>
+		<control type="label"><left>1668</left><top>210</top><width>230</width><height>60</height><font>font13</font><textcolor>FF3B2F4A</textcolor><align>left</align><aligny>center</aligny><label>$INFO[Window.Property(rows1)]</label></control>
+		<control type="label"><left>1668</left><top>320</top><width>230</width><height>60</height><font>font13</font><textcolor>FF3B2F4A</textcolor><align>left</align><aligny>center</aligny><label>Next</label></control>
+		<control type="image" id="712"><left>1090</left><top>142</top><width>60</width><height>60</height><colordiffuse>FFFFF6E9</colordiffuse><texture>disc.png</texture></control>
+		<control type="image" id="713"><left>1154</left><top>142</top><width>60</width><height>60</height><colordiffuse>FFFFF6E9</colordiffuse><texture>disc.png</texture></control>
+		<control type="image" id="714"><left>1218</left><top>142</top><width>60</width><height>60</height><colordiffuse>FFFFF6E9</colordiffuse><texture>disc.png</texture></control>
+		<control type="image" id="715"><left>1282</left><top>142</top><width>60</width><height>60</height><colordiffuse>FFFFF6E9</colordiffuse><texture>disc.png</texture></control>
+		<control type="image" id="716"><left>1346</left><top>142</top><width>60</width><height>60</height><colordiffuse>FFFFF6E9</colordiffuse><texture>disc.png</texture></control>
+		<control type="image" id="717"><left>1410</left><top>142</top><width>60</width><height>60</height><colordiffuse>FFFFF6E9</colordiffuse><texture>disc.png</texture></control>
+		<control type="image" id="718"><left>1474</left><top>142</top><width>60</width><height>60</height><colordiffuse>FFFFF6E9</colordiffuse><texture>disc.png</texture></control>
+		<control type="image" id="719"><left>1538</left><top>142</top><width>60</width><height>60</height><colordiffuse>FFFFF6E9</colordiffuse><texture>disc.png</texture></control>
+		<control type="image" id="720"><left>1090</left><top>206</top><width>60</width><height>60</height><colordiffuse>FFFFF6E9</colordiffuse><texture>disc.png</texture></control>
+		<control type="image" id="721"><left>1154</left><top>206</top><width>60</width><height>60</height><colordiffuse>FFFFF6E9</colordiffuse><texture>disc.png</texture></control>
+		<control type="image" id="722"><left>1218</left><top>206</top><width>60</width><height>60</height><colordiffuse>FFFFF6E9</colordiffuse><texture>disc.png</texture></control>
+		<control type="image" id="723"><left>1282</left><top>206</top><width>60</width><height>60</height><colordiffuse>FFFFF6E9</colordiffuse><texture>disc.png</texture></control>
+		<control type="image" id="724"><left>1346</left><top>206</top><width>60</width><height>60</height><colordiffuse>FFFFF6E9</colordiffuse><texture>disc.png</texture></control>
+		<control type="image" id="725"><left>1410</left><top>206</top><width>60</width><height>60</height><colordiffuse>FFFFF6E9</colordiffuse><texture>disc.png</texture></control>
+		<control type="image" id="726"><left>1474</left><top>206</top><width>60</width><height>60</height><colordiffuse>FFFFF6E9</colordiffuse><texture>disc.png</texture></control>
+		<control type="image" id="727"><left>1538</left><top>206</top><width>60</width><height>60</height><colordiffuse>FFFFF6E9</colordiffuse><texture>disc.png</texture></control>
+		<control type="image" id="728"><left>1090</left><top>270</top><width>60</width><height>60</height><colordiffuse>FFFFF6E9</colordiffuse><texture>disc.png</texture></control>
+		<control type="image" id="729"><left>1154</left><top>270</top><width>60</width><height>60</height><colordiffuse>FFFFF6E9</colordiffuse><texture>disc.png</texture></control>
+		<control type="image" id="730"><left>1218</left><top>270</top><width>60</width><height>60</height><colordiffuse>FFFFF6E9</colordiffuse><texture>disc.png</texture></control>
+		<control type="image" id="731"><left>1282</left><top>270</top><width>60</width><height>60</height><colordiffuse>FFFFF6E9</colordiffuse><texture>disc.png</texture></control>
+		<control type="image" id="732"><left>1346</left><top>270</top><width>60</width><height>60</height><colordiffuse>FFFFF6E9</colordiffuse><texture>disc.png</texture></control>
+		<control type="image" id="733"><left>1410</left><top>270</top><width>60</width><height>60</height><colordiffuse>FFFFF6E9</colordiffuse><texture>disc.png</texture></control>
+		<control type="image" id="734"><left>1474</left><top>270</top><width>60</width><height>60</height><colordiffuse>FFFFF6E9</colordiffuse><texture>disc.png</texture></control>
+		<control type="image" id="735"><left>1538</left><top>270</top><width>60</width><height>60</height><colordiffuse>FFFFF6E9</colordiffuse><texture>disc.png</texture></control>
+		<control type="image" id="736"><left>1090</left><top>334</top><width>60</width><height>60</height><colordiffuse>FFFFF6E9</colordiffuse><texture>disc.png</texture></control>
+		<control type="image" id="737"><left>1154</left><top>334</top><width>60</width><height>60</height><colordiffuse>FFFFF6E9</colordiffuse><texture>disc.png</texture></control>
+		<control type="image" id="738"><left>1218</left><top>334</top><width>60</width><height>60</height><colordiffuse>FFFFF6E9</colordiffuse><texture>disc.png</texture></control>
+		<control type="image" id="739"><left>1282</left><top>334</top><width>60</width><height>60</height><colordiffuse>FFFFF6E9</colordiffuse><texture>disc.png</texture></control>
+		<control type="image" id="740"><left>1346</left><top>334</top><width>60</width><height>60</height><colordiffuse>FFFFF6E9</colordiffuse><texture>disc.png</texture></control>
+		<control type="image" id="741"><left>1410</left><top>334</top><width>60</width><height>60</height><colordiffuse>FFFFF6E9</colordiffuse><texture>disc.png</texture></control>
+		<control type="image" id="742"><left>1474</left><top>334</top><width>60</width><height>60</height><colordiffuse>FFFFF6E9</colordiffuse><texture>disc.png</texture></control>
+		<control type="image" id="743"><left>1538</left><top>334</top><width>60</width><height>60</height><colordiffuse>FFFFF6E9</colordiffuse><texture>disc.png</texture></control>
+		<control type="image" id="744"><left>1090</left><top>398</top><width>60</width><height>60</height><colordiffuse>FFFFF6E9</colordiffuse><texture>disc.png</texture></control>
+		<control type="image" id="745"><left>1154</left><top>398</top><width>60</width><height>60</height><colordiffuse>FFFFF6E9</colordiffuse><texture>disc.png</texture></control>
+		<control type="image" id="746"><left>1218</left><top>398</top><width>60</width><height>60</height><colordiffuse>FFFFF6E9</colordiffuse><texture>disc.png</texture></control>
+		<control type="image" id="747"><left>1282</left><top>398</top><width>60</width><height>60</height><colordiffuse>FFFFF6E9</colordiffuse><texture>disc.png</texture></control>
+		<control type="image" id="748"><left>1346</left><top>398</top><width>60</width><height>60</height><colordiffuse>FFFFF6E9</colordiffuse><texture>disc.png</texture></control>
+		<control type="image" id="749"><left>1410</left><top>398</top><width>60</width><height>60</height><colordiffuse>FFFFF6E9</colordiffuse><texture>disc.png</texture></control>
+		<control type="image" id="750"><left>1474</left><top>398</top><width>60</width><height>60</height><colordiffuse>FFFFF6E9</colordiffuse><texture>disc.png</texture></control>
+		<control type="image" id="751"><left>1538</left><top>398</top><width>60</width><height>60</height><colordiffuse>FFFFF6E9</colordiffuse><texture>disc.png</texture></control>
+		<control type="image" id="752"><left>1090</left><top>462</top><width>60</width><height>60</height><colordiffuse>FFFFF6E9</colordiffuse><texture>disc.png</texture></control>
+		<control type="image" id="753"><left>1154</left><top>462</top><width>60</width><height>60</height><colordiffuse>FFFFF6E9</colordiffuse><texture>disc.png</texture></control>
+		<control type="image" id="754"><left>1218</left><top>462</top><width>60</width><height>60</height><colordiffuse>FFFFF6E9</colordiffuse><texture>disc.png</texture></control>
+		<control type="image" id="755"><left>1282</left><top>462</top><width>60</width><height>60</height><colordiffuse>FFFFF6E9</colordiffuse><texture>disc.png</texture></control>
+		<control type="image" id="756"><left>1346</left><top>462</top><width>60</width><height>60</height><colordiffuse>FFFFF6E9</colordiffuse><texture>disc.png</texture></control>
+		<control type="image" id="757"><left>1410</left><top>462</top><width>60</width><height>60</height><colordiffuse>FFFFF6E9</colordiffuse><texture>disc.png</texture></control>
+		<control type="image" id="758"><left>1474</left><top>462</top><width>60</width><height>60</height><colordiffuse>FFFFF6E9</colordiffuse><texture>disc.png</texture></control>
+		<control type="image" id="759"><left>1538</left><top>462</top><width>60</width><height>60</height><colordiffuse>FFFFF6E9</colordiffuse><texture>disc.png</texture></control>
+		<control type="image" id="760"><left>1090</left><top>526</top><width>60</width><height>60</height><colordiffuse>FFFFF6E9</colordiffuse><texture>disc.png</texture></control>
+		<control type="image" id="761"><left>1154</left><top>526</top><width>60</width><height>60</height><colordiffuse>FFFFF6E9</colordiffuse><texture>disc.png</texture></control>
+		<control type="image" id="762"><left>1218</left><top>526</top><width>60</width><height>60</height><colordiffuse>FFFFF6E9</colordiffuse><texture>disc.png</texture></control>
+		<control type="image" id="763"><left>1282</left><top>526</top><width>60</width><height>60</height><colordiffuse>FFFFF6E9</colordiffuse><texture>disc.png</texture></control>
+		<control type="image" id="764"><left>1346</left><top>526</top><width>60</width><height>60</height><colordiffuse>FFFFF6E9</colordiffuse><texture>disc.png</texture></control>
+		<control type="image" id="765"><left>1410</left><top>526</top><width>60</width><height>60</height><colordiffuse>FFFFF6E9</colordiffuse><texture>disc.png</texture></control>
+		<control type="image" id="766"><left>1474</left><top>526</top><width>60</width><height>60</height><colordiffuse>FFFFF6E9</colordiffuse><texture>disc.png</texture></control>
+		<control type="image" id="767"><left>1538</left><top>526</top><width>60</width><height>60</height><colordiffuse>FFFFF6E9</colordiffuse><texture>disc.png</texture></control>
+		<control type="image" id="768"><left>1090</left><top>590</top><width>60</width><height>60</height><colordiffuse>FFFFF6E9</colordiffuse><texture>disc.png</texture></control>
+		<control type="image" id="769"><left>1154</left><top>590</top><width>60</width><height>60</height><colordiffuse>FFFFF6E9</colordiffuse><texture>disc.png</texture></control>
+		<control type="image" id="770"><left>1218</left><top>590</top><width>60</width><height>60</height><colordiffuse>FFFFF6E9</colordiffuse><texture>disc.png</texture></control>
+		<control type="image" id="771"><left>1282</left><top>590</top><width>60</width><height>60</height><colordiffuse>FFFFF6E9</colordiffuse><texture>disc.png</texture></control>
+		<control type="image" id="772"><left>1346</left><top>590</top><width>60</width><height>60</height><colordiffuse>FFFFF6E9</colordiffuse><texture>disc.png</texture></control>
+		<control type="image" id="773"><left>1410</left><top>590</top><width>60</width><height>60</height><colordiffuse>FFFFF6E9</colordiffuse><texture>disc.png</texture></control>
+		<control type="image" id="774"><left>1474</left><top>590</top><width>60</width><height>60</height><colordiffuse>FFFFF6E9</colordiffuse><texture>disc.png</texture></control>
+		<control type="image" id="775"><left>1538</left><top>590</top><width>60</width><height>60</height><colordiffuse>FFFFF6E9</colordiffuse><texture>disc.png</texture></control>
+		<control type="image" id="776"><left>1090</left><top>654</top><width>60</width><height>60</height><colordiffuse>FFFFF6E9</colordiffuse><texture>disc.png</texture></control>
+		<control type="image" id="777"><left>1154</left><top>654</top><width>60</width><height>60</height><colordiffuse>FFFFF6E9</colordiffuse><texture>disc.png</texture></control>
+		<control type="image" id="778"><left>1218</left><top>654</top><width>60</width><height>60</height><colordiffuse>FFFFF6E9</colordiffuse><texture>disc.png</texture></control>
+		<control type="image" id="779"><left>1282</left><top>654</top><width>60</width><height>60</height><colordiffuse>FFFFF6E9</colordiffuse><texture>disc.png</texture></control>
+		<control type="image" id="780"><left>1346</left><top>654</top><width>60</width><height>60</height><colordiffuse>FFFFF6E9</colordiffuse><texture>disc.png</texture></control>
+		<control type="image" id="781"><left>1410</left><top>654</top><width>60</width><height>60</height><colordiffuse>FFFFF6E9</colordiffuse><texture>disc.png</texture></control>
+		<control type="image" id="782"><left>1474</left><top>654</top><width>60</width><height>60</height><colordiffuse>FFFFF6E9</colordiffuse><texture>disc.png</texture></control>
+		<control type="image" id="783"><left>1538</left><top>654</top><width>60</width><height>60</height><colordiffuse>FFFFF6E9</colordiffuse><texture>disc.png</texture></control>
+		<control type="image" id="784"><left>1090</left><top>718</top><width>60</width><height>60</height><colordiffuse>FFFFF6E9</colordiffuse><texture>disc.png</texture></control>
+		<control type="image" id="785"><left>1154</left><top>718</top><width>60</width><height>60</height><colordiffuse>FFFFF6E9</colordiffuse><texture>disc.png</texture></control>
+		<control type="image" id="786"><left>1218</left><top>718</top><width>60</width><height>60</height><colordiffuse>FFFFF6E9</colordiffuse><texture>disc.png</texture></control>
+		<control type="image" id="787"><left>1282</left><top>718</top><width>60</width><height>60</height><colordiffuse>FFFFF6E9</colordiffuse><texture>disc.png</texture></control>
+		<control type="image" id="788"><left>1346</left><top>718</top><width>60</width><height>60</height><colordiffuse>FFFFF6E9</colordiffuse><texture>disc.png</texture></control>
+		<control type="image" id="789"><left>1410</left><top>718</top><width>60</width><height>60</height><colordiffuse>FFFFF6E9</colordiffuse><texture>disc.png</texture></control>
+		<control type="image" id="790"><left>1474</left><top>718</top><width>60</width><height>60</height><colordiffuse>FFFFF6E9</colordiffuse><texture>disc.png</texture></control>
+		<control type="image" id="791"><left>1538</left><top>718</top><width>60</width><height>60</height><colordiffuse>FFFFF6E9</colordiffuse><texture>disc.png</texture></control>
+		<control type="image" id="792"><left>1090</left><top>782</top><width>60</width><height>60</height><colordiffuse>FFFFF6E9</colordiffuse><texture>disc.png</texture></control>
+		<control type="image" id="793"><left>1154</left><top>782</top><width>60</width><height>60</height><colordiffuse>FFFFF6E9</colordiffuse><texture>disc.png</texture></control>
+		<control type="image" id="794"><left>1218</left><top>782</top><width>60</width><height>60</height><colordiffuse>FFFFF6E9</colordiffuse><texture>disc.png</texture></control>
+		<control type="image" id="795"><left>1282</left><top>782</top><width>60</width><height>60</height><colordiffuse>FFFFF6E9</colordiffuse><texture>disc.png</texture></control>
+		<control type="image" id="796"><left>1346</left><top>782</top><width>60</width><height>60</height><colordiffuse>FFFFF6E9</colordiffuse><texture>disc.png</texture></control>
+		<control type="image" id="797"><left>1410</left><top>782</top><width>60</width><height>60</height><colordiffuse>FFFFF6E9</colordiffuse><texture>disc.png</texture></control>
+		<control type="image" id="798"><left>1474</left><top>782</top><width>60</width><height>60</height><colordiffuse>FFFFF6E9</colordiffuse><texture>disc.png</texture></control>
+		<control type="image" id="799"><left>1538</left><top>782</top><width>60</width><height>60</height><colordiffuse>FFFFF6E9</colordiffuse><texture>disc.png</texture></control>
+		<control type="image" id="800"><left>1090</left><top>846</top><width>60</width><height>60</height><colordiffuse>FFFFF6E9</colordiffuse><texture>disc.png</texture></control>
+		<control type="image" id="801"><left>1154</left><top>846</top><width>60</width><height>60</height><colordiffuse>FFFFF6E9</colordiffuse><texture>disc.png</texture></control>
+		<control type="image" id="802"><left>1218</left><top>846</top><width>60</width><height>60</height><colordiffuse>FFFFF6E9</colordiffuse><texture>disc.png</texture></control>
+		<control type="image" id="803"><left>1282</left><top>846</top><width>60</width><height>60</height><colordiffuse>FFFFF6E9</colordiffuse><texture>disc.png</texture></control>
+		<control type="image" id="804"><left>1346</left><top>846</top><width>60</width><height>60</height><colordiffuse>FFFFF6E9</colordiffuse><texture>disc.png</texture></control>
+		<control type="image" id="805"><left>1410</left><top>846</top><width>60</width><height>60</height><colordiffuse>FFFFF6E9</colordiffuse><texture>disc.png</texture></control>
+		<control type="image" id="806"><left>1474</left><top>846</top><width>60</width><height>60</height><colordiffuse>FFFFF6E9</colordiffuse><texture>disc.png</texture></control>
+		<control type="image" id="807"><left>1538</left><top>846</top><width>60</width><height>60</height><colordiffuse>FFFFF6E9</colordiffuse><texture>disc.png</texture></control>
+		<control type="image" id="808"><left>1090</left><top>910</top><width>60</width><height>60</height><colordiffuse>FFFFF6E9</colordiffuse><texture>disc.png</texture></control>
+		<control type="image" id="809"><left>1154</left><top>910</top><width>60</width><height>60</height><colordiffuse>FFFFF6E9</colordiffuse><texture>disc.png</texture></control>
+		<control type="image" id="810"><left>1218</left><top>910</top><width>60</width><height>60</height><colordiffuse>FFFFF6E9</colordiffuse><texture>disc.png</texture></control>
+		<control type="image" id="811"><left>1282</left><top>910</top><width>60</width><height>60</height><colordiffuse>FFFFF6E9</colordiffuse><texture>disc.png</texture></control>
+		<control type="image" id="812"><left>1346</left><top>910</top><width>60</width><height>60</height><colordiffuse>FFFFF6E9</colordiffuse><texture>disc.png</texture></control>
+		<control type="image" id="813"><left>1410</left><top>910</top><width>60</width><height>60</height><colordiffuse>FFFFF6E9</colordiffuse><texture>disc.png</texture></control>
+		<control type="image" id="814"><left>1474</left><top>910</top><width>60</width><height>60</height><colordiffuse>FFFFF6E9</colordiffuse><texture>disc.png</texture></control>
+		<control type="image" id="815"><left>1538</left><top>910</top><width>60</width><height>60</height><colordiffuse>FFFFF6E9</colordiffuse><texture>disc.png</texture></control>
+		<control type="image" id="816"><left>1090</left><top>974</top><width>60</width><height>60</height><colordiffuse>FFFFF6E9</colordiffuse><texture>disc.png</texture></control>
+		<control type="image" id="817"><left>1154</left><top>974</top><width>60</width><height>60</height><colordiffuse>FFFFF6E9</colordiffuse><texture>disc.png</texture></control>
+		<control type="image" id="818"><left>1218</left><top>974</top><width>60</width><height>60</height><colordiffuse>FFFFF6E9</colordiffuse><texture>disc.png</texture></control>
+		<control type="image" id="819"><left>1282</left><top>974</top><width>60</width><height>60</height><colordiffuse>FFFFF6E9</colordiffuse><texture>disc.png</texture></control>
+		<control type="image" id="820"><left>1346</left><top>974</top><width>60</width><height>60</height><colordiffuse>FFFFF6E9</colordiffuse><texture>disc.png</texture></control>
+		<control type="image" id="821"><left>1410</left><top>974</top><width>60</width><height>60</height><colordiffuse>FFFFF6E9</colordiffuse><texture>disc.png</texture></control>
+		<control type="image" id="822"><left>1474</left><top>974</top><width>60</width><height>60</height><colordiffuse>FFFFF6E9</colordiffuse><texture>disc.png</texture></control>
+		<control type="image" id="823"><left>1538</left><top>974</top><width>60</width><height>60</height><colordiffuse>FFFFF6E9</colordiffuse><texture>disc.png</texture></control>
+		<control type="image" id="828"><left>-100</left><top>0</top><width>46</width><height>46</height><colordiffuse>FFFFF6E9</colordiffuse><texture>disc.png</texture></control>
+		<control type="image" id="829"><left>-100</left><top>0</top><width>46</width><height>46</height><colordiffuse>FFFFF6E9</colordiffuse><texture>disc.png</texture></control>
+		<control type="image" id="830"><left>-100</left><top>0</top><width>46</width><height>46</height><colordiffuse>FFFFF6E9</colordiffuse><texture>disc.png</texture></control>
+		<control type="image" id="831"><left>-100</left><top>0</top><width>46</width><height>46</height><colordiffuse>FFFFF6E9</colordiffuse><texture>disc.png</texture></control>
+	</control>
+	</control>
+	<control type="group">
 		<visible>!String.IsEmpty(Window.Property(game))</visible>
 		<control type="image"><left>460</left><top>300</top><width>1000</width><height>480</height><texture colordiffuse="FFFFF6E9">white.png</texture><visible>!String.IsEmpty(Window.Property(waiting))</visible></control>
 		<control type="image"><left>460</left><top>300</top><width>1000</width><height>8</height><texture colordiffuse="FFFF7A68">white.png</texture><visible>!String.IsEmpty(Window.Property(waiting))</visible></control>
 		<control type="image"><left>780</left><top>340</top><width>360</width><height>360</height><texture>qr.png</texture><visible>!String.IsEmpty(Window.Property(waiting))</visible></control>
-		<control type="label"><left>460</left><top>705</top><width>1000</width><height>60</height><font>font16</font><textcolor>FF3B2F4A</textcolor><align>center</align><aligny>center</aligny><label>Waiting for two players. Scan to join</label><visible>!String.IsEmpty(Window.Property(waiting))</visible></control>
+		<control type="label"><left>460</left><top>705</top><width>1000</width><height>60</height><font>font16</font><textcolor>FF3B2F4A</textcolor><align>center</align><aligny>center</aligny><label>Waiting for players. Scan to join</label><visible>!String.IsEmpty(Window.Property(waiting))</visible></control>
 		<control type="image"><left>460</left><top>380</top><width>1000</width><height>320</height><texture colordiffuse="FFFFF6E9">white.png</texture><visible>!String.IsEmpty(Window.Property(result)) + !!String.IsEmpty(Window.Property(waiting))</visible></control>
 		<control type="image"><left>460</left><top>380</top><width>1000</width><height>8</height><texture colordiffuse="FFFF7A68">white.png</texture><visible>!String.IsEmpty(Window.Property(result)) + !!String.IsEmpty(Window.Property(waiting))</visible></control>
 		<control type="label"><left>460</left><top>420</top><width>1000</width><height>120</height><font>font_MainMenu</font><textcolor>FF3B2F4A</textcolor><align>center</align><aligny>center</aligny><label>$INFO[Window.Property(result)]</label><visible>!String.IsEmpty(Window.Property(result)) + !!String.IsEmpty(Window.Property(waiting))</visible></control>

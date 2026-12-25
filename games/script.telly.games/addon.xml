@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<addon id="script.telly.games" version="0.2.0" name="Telly Games" provider-name="Jericho Siahaya">
+<addon id="script.telly.games" version="0.3.0" name="Telly Games" provider-name="Jericho Siahaya">
 	<requires>
 		<import addon="xbmc.python" version="3.0.1"/>
 	</requires>

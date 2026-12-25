@@ -15,7 +15,9 @@ from emoji import Emoji
 from quickdraw import QuickDraw
 from trails import COLUMNS, PIECES, ROWS, Trails
 from trivia import Trivia
+import tumble
 from tug import PULL, Tug
+from tumble import Side, Tumble
 
 QUESTIONS = json.loads((ADDON / "trivia.json").read_text("utf-8"))
 
@@ -173,6 +175,70 @@ class MoreGamesTest(unittest.TestCase):
         game = Emoji(json.loads((ADDON / "emoji.json").read_text("utf-8")))
         self.assertTrue(game.phone(0)["clue"])
         self.assertEqual(game.phone(0)["show"], "buzz")
+
+
+class TumbleTest(unittest.TestCase):
+    LINE, SQUARE = tumble.PIECES[2], tumble.PIECES[3]
+
+    def start(self, *here):
+        game = Tumble()
+        self.assertTrue(game.ready(here))
+        game.tick(6)
+        return game
+
+    def side(self, piece, cells=()):
+        side = Side()
+        side.cells = dict.fromkeys(cells, "x")
+        side.next = piece
+        side.enter()
+        return side
+
+    def test_a_full_row_goes_and_the_rest_comes_down(self):
+        bottom = tumble.ROWS - 1
+        side = self.side(self.SQUARE, [(x, bottom) for x in range(tumble.COLUMNS) if x not in (3, 4)] + [(0, bottom - 1)])
+        self.assertEqual(side.drop(), 1)
+        self.assertEqual((set(side.cells), side.rows), ({(0, bottom), (3, bottom), (4, bottom)}, 1))
+
+    def test_turning_stays_on_the_board_and_four_turns_change_nothing(self):
+        for piece in tumble.PIECES:
+            side = self.side(piece)
+            side.y = 5
+            for _ in range(4):
+                side.turn()
+            self.assertEqual(sorted(side.shape), sorted(piece[0]))
+        side = self.side(self.LINE)
+        side.y = 5
+        side.turn()
+        for _ in range(9):
+            side.slide(-1)
+        side.turn()
+        self.assertEqual({y for _, y in side.shape}, {0})
+        self.assertGreaterEqual(side.x, 0)
+
+    def test_alone(self):
+        game = self.start(True, False)
+        game.hear(1, {"n": game.number, "turn": 2})  # came too late
+        self.assertEqual((game.phase, game.sides[1].cells), ("play", {}))
+        self.assertEqual(game.phone(1)["show"], "wait")
+        for bad in (True, "2", 9, None):
+            game.hear(0, {"n": game.number, "turn": bad})
+        for _ in range(60):
+            game.hear(0, {"n": game.number, "turn": 2})
+        game.tick(0.01)
+        self.assertEqual((game.phase, game.phone(0)["show"]), ("over", "over"))
+        game.hear(0, {"n": game.number, "again": True})
+        self.assertEqual((game.phase, game.result()), ("ready", ""))
+
+    def test_together_the_last_one_standing_wins(self):
+        game = self.start(True, True)
+        self.assertFalse(game.ready((True, False)))
+        game.landed(0, 3)
+        game.sides[1].drop()
+        self.assertEqual(len([1 for colour in game.sides[1].cells.values() if colour == tumble.PUSHED]), 2 * (tumble.COLUMNS - 1))
+        for _ in range(60):
+            game.hear(1, {"n": game.number, "turn": 2})
+        game.tick(0.01)
+        self.assertEqual((game.score, game.result()), ([1, 0], "Player 1 wins!"))
 
 
 class RoomTest(unittest.TestCase):

@@ -28,6 +28,10 @@ class Room:
                 self.keys[seat] = None
         return [key is not None for key in self.keys]
 
+    def ready(self, here):
+        """Most games need two players. One that doesn't has its own say."""
+        return self.game.ready(here) if hasattr(self.game, "ready") else all(here)
+
     def join(self, now):
         here = self.present(now)
         if all(here):
@@ -48,7 +52,7 @@ class Room:
             self.ping[seat] = int(min(max(ping, 0), 9999))
         if self.game is None:
             return {"seat": seat, "show": "wait", "text": "Pick a game on the TV"}
-        if not all(here):
+        if not self.ready(here):
             return {"seat": seat, "show": "wait", "text": "Waiting for the other player"}
         self.game.hear(seat, message)
         return {"seat": seat, **self.game.phone(seat)}

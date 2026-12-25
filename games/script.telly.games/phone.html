@@ -33,17 +33,17 @@
 </head>
 <body>
 <header><span>Telly Games</span><span id="who"></span></header>
-<p id="text" role="status">Two players, two phones</p>
+<p id="text" role="status">Your phone is the controller</p>
 <p id="clue" hidden></p>
 <button id="join">Join</button>
 <button id="buzz" hidden>BUZZ</button>
 <div id="options" hidden></div>
 <div id="columns" hidden></div>
 <div id="arrows" hidden>
-  <button data-turn="0" aria-label="Up">↑</button>
+  <button data-turn="0">↑</button>
   <button data-turn="3" aria-label="Left">←</button>
   <button data-turn="1" aria-label="Right">→</button>
-  <button data-turn="2" aria-label="Down">↓</button>
+  <button data-turn="2">↓</button>
 </div>
 <div id="paddle" aria-label="Slide to move your paddle" hidden><div id="grip"></div></div>
 <button id="again" hidden>Play again</button>
@@ -64,6 +64,7 @@
     const part = { join: "join", buzz: "buzz", mash: "buzz", columns: "columns", arrows: "arrows", options: "options", paddle: "paddle", over: "again" }[next.show];
     if (part) $(part).hidden = false;
     $("buzz").textContent = next.label || "BUZZ";
+    document.querySelectorAll("[data-turn]").forEach((arrow) => (arrow.textContent = (next.labels || "↑→↓←")[arrow.dataset.turn]));
     $("clue").textContent = next.clue || "";
     $("clue").hidden = !next.clue;
     if (next.show === "columns" && (before.show !== "columns" || before.n !== next.n)) {
