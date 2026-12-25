@@ -70,6 +70,9 @@ fn curl_config(url: &str, key: &str, body: &Value) -> String {
     )
 }
 
+/// How long someone at the page may wait. The relay's free model often takes 40 to 50 s.
+pub const PATIENCE: u32 = 90;
+
 /// One chat completion within `seconds`; returns the model's message.
 pub async fn complete(url: &str, key: &str, body: &Value, seconds: u32) -> Result<Value, String> {
     // The key must not cross the internet in the clear.
@@ -92,10 +95,12 @@ pub async fn complete(url: &str, key: &str, body: &Value, seconds: u32) -> Resul
     }
     // The reply body is never logged: an error from a relay may echo the key back.
     let mut reply: Value = serde_json::from_slice(&output.stdout).map_err(|_| "reply was not JSON".to_string())?;
-    match reply["choices"][0]["message"].take() {
-        Value::Null => Err("reply had no answer (check the key)".into()),
-        message => Ok(message),
-    }
+    message(&mut reply).ok_or_else(|| "reply had no answer (check the key)".into())
+}
+
+/// Not `reply["choices"][0]`: on a mutable value that panics when the relay sends an error instead.
+fn message(reply: &mut Value) -> Option<Value> {
+    reply.pointer_mut("/choices/0/message").map(Value::take).filter(|m| !m.is_null())
 }
 
 pub async fn ask(url: &str, key: &str, model: &str, text: &str) -> Result<Intent, String> {
@@ -105,7 +110,7 @@ pub async fn ask(url: &str, key: &str, model: &str, text: &str) -> Result<Intent
         "temperature": 0,
         "max_tokens": 1000,
     });
-    let message = complete(url, key, &body, 30).await?;
+    let message = complete(url, key, &body, PATIENCE).await?;
     let content = message["content"].as_str().ok_or("reply had no text")?;
     intent(content).ok_or_else(|| "answer was not a command or a search".into())
 }
@@ -113,6 +118,14 @@ pub async fn ask(url: &str, key: &str, model: &str, text: &str) -> Result<Intent
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_relay_error_is_not_a_crash() {
+        for mut bad in [json!({"error": {"message": "busy"}}), json!({"choices": null}), json!({"choices": []}), json!([])] {
+            assert_eq!(message(&mut bad), None);
+        }
+        assert_eq!(message(&mut json!({"choices": [{"message": {"content": "hi"}}]})), Some(json!({"content": "hi"})));
+    }
 
     #[test]
     fn reads_only_known_answers() {
