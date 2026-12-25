@@ -80,24 +80,23 @@ class Screen(xbmcgui.WindowXML):
         room = self.room
         with room.lock:
             game, here = room.game, room.present(time.monotonic())
-            for seat in (0, 1):
-                self.put(f"player{seat + 1}", "in" if here[seat] else "")
-            if not game:
-                return
-            if all(here):
+            if game and all(here):
                 game.tick(dt)
-            self.put("waiting", "" if all(here) else "yes")
-            self.put("score", f"{game.score[0]} : {game.score[1]}")
-            if type(game).__name__ == "Pong":
-                self.put("delay", f"Phone delay: {room.ping[0]} ms, {room.ping[1]} ms")
-                self.put("result", "" if game.winner is None else f"Player {game.winner + 1} wins!")
-                self.draw_pong(game)
-                return
-            again = game.phase == "again"
-            if not again:
-                self.draw_trivia(game)
-        if again:
+        # Drawing waits for the screen, so the phones must not wait for it too. At worst one frame mixes old and new.
+        for seat in (0, 1):
+            self.put(f"player{seat + 1}", "in" if here[seat] else "")
+        if not game:
+            return
+        self.put("waiting", "" if all(here) else "yes")
+        self.put("score", f"{game.score[0]} : {game.score[1]}")
+        if type(game).__name__ == "Pong":
+            self.put("delay", f"Phone delay: {room.ping[0]} ms, {room.ping[1]} ms")
+            self.put("result", "" if game.winner is None else f"Player {game.winner + 1} wins!")
+            self.draw_pong(game)
+        elif game.phase == "again":
             self.onClick(TRIVIA)
+        else:
+            self.draw_trivia(game)
 
     def draw_pong(self, game):
         from pong import EDGE, PADDLE_W, WIDTH
