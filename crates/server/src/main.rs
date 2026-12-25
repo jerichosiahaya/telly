@@ -359,10 +359,6 @@ async fn web_chat(State(app): State<Arc<App>>, headers: HeaderMap, body: String)
         lines.push(answer.text);
     }
     for action in answer.actions {
-        // Kept in the box's journal, to see why the chat found what it did.
-        if let chat::Action::Play(q) | chat::Action::Queue(q) | chat::Action::Search(q) = &action {
-            println!("chat query {q:?}");
-        }
         match action {
             chat::Action::Play(query) => lines.push(play_top(&app, &query).await.1),
             chat::Action::Queue(query) => lines.push(match hits(&app, &query).await {
