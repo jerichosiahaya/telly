@@ -16,6 +16,16 @@
   button:active { background: #ffe0da; }
   #join, #again { margin: auto; padding: 0 2.5rem; font-size: 1.5rem; }
   #buzz { flex: 1; border-radius: 3rem; background: var(--p); color: #fff; font-size: 3.5rem; }
+  #clue { text-align: center; font-size: 3.5rem; line-height: 1.2; }
+  #columns { flex: 1; display: grid; grid-template-columns: repeat(7, 1fr); gap: .3rem; }
+  #columns button { padding: 0; }
+  button:disabled { opacity: .3; }
+  #arrows { flex: 1; display: grid; grid-template: repeat(3, 1fr) / repeat(3, 1fr); gap: .5rem; }
+  #arrows button { font-size: 2.5rem; padding: 0; touch-action: none; }
+  #arrows [data-turn="0"] { grid-area: 1 / 1 / 2 / 4; }
+  #arrows [data-turn="1"] { grid-area: 2 / 3; }
+  #arrows [data-turn="2"] { grid-area: 3 / 1 / 4 / 4; }
+  #arrows [data-turn="3"] { grid-area: 2 / 1; }
   #options { flex: 1; display: grid; gap: .8rem; }
   #paddle { flex: 1; background: var(--card); border: 3px solid var(--p); border-radius: 1.2rem; position: relative; touch-action: none; }
   #grip { position: absolute; left: 10%; right: 10%; height: 5rem; top: calc(50% - 2.5rem); border-radius: 1rem; background: var(--p); pointer-events: none; }
@@ -24,14 +34,22 @@
 <body>
 <header><span>Telly Games</span><span id="who"></span></header>
 <p id="text" role="status">Two players, two phones</p>
+<p id="clue" hidden></p>
 <button id="join">Join</button>
 <button id="buzz" hidden>BUZZ</button>
 <div id="options" hidden></div>
+<div id="columns" hidden></div>
+<div id="arrows" hidden>
+  <button data-turn="0" aria-label="Up">↑</button>
+  <button data-turn="3" aria-label="Left">←</button>
+  <button data-turn="1" aria-label="Right">→</button>
+  <button data-turn="2" aria-label="Down">↓</button>
+</div>
 <div id="paddle" aria-label="Slide to move your paddle" hidden><div id="grip"></div></div>
 <button id="again" hidden>Play again</button>
 <script>
   const $ = (id) => document.getElementById(id);
-  let key = null, y = null, sentY = null, tap = null, ping = 0, view = {};
+  let key = null, y = null, sentY = null, taps = [], pulls = 0, ping = 0, view = {};
 
   async function post(path, body) {
     const reply = await fetch(path, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body), signal: AbortSignal.timeout(4000) });
@@ -42,15 +60,27 @@
     const before = view;
     view = next;
     $("text").textContent = next.text || next.error || "";
-    for (const id of ["join", "buzz", "options", "paddle", "again"]) $(id).hidden = true;
-    const part = { join: "join", buzz: "buzz", options: "options", paddle: "paddle", over: "again" }[next.show];
+    for (const id of ["join", "buzz", "options", "columns", "arrows", "paddle", "again"]) $(id).hidden = true;
+    const part = { join: "join", buzz: "buzz", mash: "buzz", columns: "columns", arrows: "arrows", options: "options", paddle: "paddle", over: "again" }[next.show];
     if (part) $(part).hidden = false;
+    $("buzz").textContent = next.label || "BUZZ";
+    $("clue").textContent = next.clue || "";
+    $("clue").hidden = !next.clue;
+    if (next.show === "columns" && (before.show !== "columns" || before.n !== next.n)) {
+      $("columns").replaceChildren(...next.open.map((open, i) => {
+        const button = document.createElement("button");
+        button.textContent = i + 1;
+        button.disabled = !open;
+        button.onclick = () => taps.push({ n: next.n, column: i });
+        return button;
+      }));
+    }
     // Rebuilt only for a new question, so a tap never lands on a button that just moved.
     if (next.show === "options" && (before.show !== "options" || before.n !== next.n)) {
       $("options").replaceChildren(...next.options.map((label, i) => {
         const button = document.createElement("button");
         button.textContent = `${"ABCD"[i]}. ${label}`;
-        button.onclick = () => (tap = { n: next.n, pick: i });
+        button.onclick = () => taps.push({ n: next.n, pick: i });
         return button;
       }));
     }
@@ -62,13 +92,18 @@
     let last = 0;
     while (key) {
       const moved = view.show === "paddle" && y !== sentY;
-      if (!moved && !tap && performance.now() - last < (view.show === "paddle" ? 500 : 200)) {
+      if (!moved && !taps.length && !pulls && performance.now() - last < (view.show === "paddle" ? 500 : 200)) {
         await wait(8);
         continue;
       }
-      const message = { key, ping, ...tap };
+      const message = { key, ping, ...taps.shift() };
+      if (pulls && !("n" in message)) {
+        // Fast taps travel together.
+        message.n = view.n;
+        message.taps = Math.min(pulls, 10);
+        pulls = 0;
+      }
       if (view.show === "paddle" && y !== null) message.y = sentY = y;
-      tap = null;
       last = performance.now();
       try {
         const reply = await post("/play", message);
@@ -99,8 +134,11 @@
     }
   };
   // pointerdown, not click: it fires as the finger lands.
-  $("buzz").onpointerdown = () => (tap = { n: view.n, buzz: true });
-  $("again").onclick = () => (tap = { n: view.n, again: true });
+  $("buzz").onpointerdown = () => (view.show === "mash" ? pulls++ : taps.push({ n: view.n, buzz: true }));
+  for (const arrow of document.querySelectorAll("[data-turn]")) {
+    arrow.onpointerdown = () => taps.push({ n: view.n, turn: Number(arrow.dataset.turn) });
+  }
+  $("again").onclick = () => taps.push({ n: view.n, again: true });
   const slide = (event) => {
     const pad = $("paddle").getBoundingClientRect(), grip = $("grip").offsetHeight;
     y = Math.min(1, Math.max(0, (event.clientY - pad.top - grip / 2) / (pad.height - grip)));

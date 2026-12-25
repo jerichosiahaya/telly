@@ -88,16 +88,29 @@ struct App {
     last_say: Mutex<Option<Instant>>,
     /// The videos of the last spoken search and the one playing, for "next" and "previous".
     queue: Mutex<(Vec<String>, usize)>,
-    trivia: Mutex<trivia::Store>,
-    writing_trivia: AtomicBool,
+    trivia: Shelf,
+    emoji: Shelf,
+}
+
+/// The questions of one quiz game, their file, and whether more are being written.
+struct Shelf {
+    store: Mutex<trivia::Store>,
+    file: String,
+    writing: AtomicBool,
+}
+
+impl Shelf {
+    fn open(file: String) -> Self {
+        Shelf { store: Mutex::new(trivia::Store::load(&file)), file, writing: AtomicBool::new(false) }
+    }
 }
 
 const SEND_GAP: Duration = Duration::from_secs(1);
 
 fn router(config: Config) -> Router {
     let app = Arc::new(App {
-        trivia: Mutex::new(trivia::Store::load(&config.trivia_file)),
-        writing_trivia: AtomicBool::new(false),
+        trivia: Shelf::open(config.trivia_file.clone()),
+        emoji: Shelf::open(format!("{}.emoji", config.trivia_file)),
         config,
         last_send: Mutex::new(None),
         last_search: Mutex::new(None),
@@ -507,39 +520,44 @@ async fn web_chat(State(app): State<Arc<App>>, headers: HeaderMap, body: String)
     Json(json!({"reply": lines.join("\n"), "picks": picks, "videos": videos, "calls": answer.calls})).into_response()
 }
 
-/// Questions for the trivia game: whatever is ready, at once. New ones are written in the background.
-async fn web_trivia(State(app): State<Arc<App>>, headers: HeaderMap) -> Response {
+/// Questions for the trivia game, or puzzles for `{"kind": "emoji"}`: whatever is ready, at once. New ones are written
+/// in the background.
+async fn web_trivia(State(app): State<Arc<App>>, headers: HeaderMap, body: String) -> Response {
     if let Err(refused) = from_page(&headers) {
         return refused.into_response();
     }
+    let body: serde_json::Value = serde_json::from_str(&body).unwrap_or_default();
+    let emoji = body["kind"] == "emoji";
+    let shelf = if emoji { &app.emoji } else { &app.trivia };
     let (questions, low) = {
-        let mut store = app.trivia.lock().unwrap();
+        let mut store = shelf.store.lock().unwrap();
         let questions = store.take(10);
         if !questions.is_empty() {
-            store.save(&app.config.trivia_file);
+            store.save(&shelf.file);
         }
         (questions, store.is_low())
     };
-    if low && !app.config.relay_key.is_empty() && !app.writing_trivia.swap(true, Relaxed) {
-        tokio::spawn(refill_trivia(app));
+    if low && !app.config.relay_key.is_empty() && !shelf.writing.swap(true, Relaxed) {
+        tokio::spawn(refill_trivia(app.clone(), emoji));
     }
     Json(questions).into_response()
 }
 
-async fn refill_trivia(app: Arc<App>) {
+async fn refill_trivia(app: Arc<App>, emoji: bool) {
     let config = &app.config;
+    let shelf = if emoji { &app.emoji } else { &app.trivia };
     // Bounded, in case the relay only repeats itself.
     for _ in 0..12 {
-        if !app.trivia.lock().unwrap().is_low() {
+        if !shelf.store.lock().unwrap().is_low() {
             break;
         }
-        let topic = app.trivia.lock().unwrap().next_topic();
-        match trivia::write(&config.relay_url, &config.relay_key, &config.relay_model, topic).await {
+        let topic = shelf.store.lock().unwrap().next_topic(emoji);
+        match trivia::write(&config.relay_url, &config.relay_key, &config.relay_model, topic, emoji).await {
             Ok(questions) => {
-                let mut store = app.trivia.lock().unwrap();
+                let mut store = shelf.store.lock().unwrap();
                 println!("trivia: {} questions about {topic}", questions.len());
                 store.add(questions);
-                store.save(&config.trivia_file);
+                store.save(&shelf.file);
             }
             // The next game asks again.
             Err(e) => {
@@ -550,7 +568,7 @@ async fn refill_trivia(app: Arc<App>) {
         // Easy on a free relay.
         tokio::time::sleep(Duration::from_secs(5)).await;
     }
-    app.writing_trivia.store(false, Relaxed);
+    shelf.writing.store(false, Relaxed);
 }
 
 /// The arrow pad and its neighbours, as Kodi's own input actions.

@@ -1,4 +1,5 @@
 """Telly Games: the menu and the TV screen. One game at a time; Back closes it."""
+import importlib
 import json
 import random
 import time
@@ -13,29 +14,38 @@ from room import Room, Server
 
 HERE = Path(__file__).parent
 BACK = (9, 10, 92)  # Kodi's parent-folder, close and back actions
-PONG, TRIVIA = 101, 102
-BALL, LEFT, RIGHT = 201, 202, 203
+# Menu button -> module, class, and the kind of questions it needs.
+GAMES = {
+    101: ("pong", "Pong", None),
+    102: ("trivia", "Trivia", "trivia"),
+    103: ("emoji", "Emoji", "emoji"),
+    104: ("quickdraw", "QuickDraw", None),
+    105: ("tug", "Tug", None),
+    106: ("trails", "Trails", None),
+    107: ("connect4", "Connect4", None),
+}
 FRAME = 1 / 30
 
 
-def questions():
+def questions(kind):
     """From Telly's store. Without it, the ones that came with the add-on."""
     try:
-        ask = urllib.request.Request("http://127.0.0.1:8765/web/trivia", b"{}", {"Content-Type": "application/json"})
+        ask = urllib.request.Request("http://127.0.0.1:8765/web/trivia", json.dumps({"kind": kind}).encode(), {"Content-Type": "application/json"})
         with urllib.request.urlopen(ask, timeout=3) as reply:
             found = json.load(reply)
     except (OSError, ValueError) as e:
         xbmc.log(f"telly games: no questions from Telly: {e}", xbmc.LOGWARNING)
         found = []
     if len(found) < 10:
-        spare = json.loads((HERE / "questions.json").read_text("utf-8"))
+        spare = json.loads((HERE / f"{kind}.json").read_text("utf-8"))
         found += random.sample(spare, 10 - len(found))
     return found
 
 
 class Screen(xbmcgui.WindowXML):
     def __init__(self, *_):
-        self.room, self.closed, self.ready, self.shown = Room(), False, False, {}
+        self.room, self.closed, self.ready = Room(), False, False
+        self.shown, self.controls, self.chosen = {}, {}, 101
 
     def onInit(self):
         self.ready = True
@@ -49,20 +59,21 @@ class Screen(xbmcgui.WindowXML):
             self.closed = True
 
     def onClick(self, control):
-        # Imported here, so only the game being played is loaded.
-        if control == PONG:
-            from pong import Pong
-            self.open(Pong())
-        elif control == TRIVIA:
-            from trivia import Trivia
-            self.open(Trivia(questions()))
+        if control in GAMES:
+            self.chosen = control
+            module, name, kind = GAMES[control]
+            # Imported here, so only the game being played is loaded.
+            game = getattr(importlib.import_module(module), name)
+            self.open(game(questions(kind)) if kind else game())
 
     def open(self, game):
         with self.room.lock:
             self.room.game = game
+        for name in ("phase", "headline", "result", "delays"):
+            self.put(name, "")
         self.put("game", type(game).__name__.lower() if game else "")
         if not game:
-            self.setFocusId(PONG)
+            self.setFocusId(self.chosen)
 
     def put(self, name, value):
         # Only what changed: Kodi redraws for every write.
@@ -70,11 +81,25 @@ class Screen(xbmcgui.WindowXML):
             self.shown[name] = value
             self.setProperty(name, str(value))
 
-    def move(self, control, x, y):
-        spot = (int(x), int(y))
-        if self.shown.get(control) != spot:
-            self.shown[control] = spot
-            self.getControl(control).setPosition(*spot)
+    def control(self, id):
+        if id not in self.controls:
+            self.controls[id] = self.getControl(id)
+        return self.controls[id]
+
+    def move(self, id, x, y, width=None, height=None):
+        x, y = int(x), int(y)
+        if self.shown.get((id, "at")) != (x, y):
+            self.shown[id, "at"] = (x, y)
+            self.control(id).setPosition(x, y)
+        if width and self.shown.get((id, "size")) != (width, height):
+            self.shown[id, "size"] = (width, height)
+            self.control(id).setWidth(width)
+            self.control(id).setHeight(height)
+
+    def paint(self, id, colour):
+        if self.shown.get((id, "colour")) != colour:
+            self.shown[id, "colour"] = colour
+            self.control(id).setColorDiffuse(f"0x{colour}")
 
     def frame(self, dt):
         room = self.room
@@ -89,34 +114,15 @@ class Screen(xbmcgui.WindowXML):
             return
         self.put("waiting", "" if all(here) else "yes")
         self.put("score", f"{game.score[0]} : {game.score[1]}")
-        if type(game).__name__ == "Pong":
-            self.put("delay", f"Phone delay: {room.ping[0]} ms, {room.ping[1]} ms")
-            self.put("result", "" if game.winner is None else f"Player {game.winner + 1} wins!")
-            self.draw_pong(game)
-        elif game.phase == "again":
-            self.onClick(TRIVIA)
+        if hasattr(game, "result"):
+            self.put("result", game.result())
         else:
-            self.draw_trivia(game)
-
-    def draw_pong(self, game):
-        from pong import EDGE, PADDLE_W, WIDTH
-        self.move(LEFT, EDGE, game.paddles[0])
-        self.move(RIGHT, WIDTH - EDGE - PADDLE_W, game.paddles[1])
-        self.move(BALL, game.x, game.y)
-
-    def draw_trivia(self, game):
-        question, over = game.question, game.phase == "over"
-        self.put("result", game.headline() if over else "")
-        if over:
-            return
-        self.put("en", question["en"])
-        self.put("id", question["id"])
-        for i, option in enumerate(question["options"]):
-            self.put(f"option{i}", f"{'ABCD'[i]}.  {option}")
-        self.put("right", question["answer"] if game.phase == "reveal" else "")
-        self.put("headline", game.headline())
-        self.put("clock", max(0, int(game.left) + 1) if game.phase != "reveal" else "")
-        self.put("round", f"{game.number + 1} / {min(10, len(game.pool))}")
+            self.put("result", "" if game.winner is None else f"Player {game.winner + 1} wins!")
+        self.put("delay", f"Phone delay: {room.ping[0]} ms, {room.ping[1]} ms")
+        if getattr(game, "phase", "") == "again":
+            self.onClick(self.chosen)
+        else:
+            game.draw(self)
 
 
 def main():

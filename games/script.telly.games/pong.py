@@ -65,6 +65,12 @@ class Pong:
             else:
                 self.serve(1 if seat == 0 else -1)
 
+    def draw(self, screen):
+        screen.put("delays", "yes")
+        screen.move(202, EDGE, self.paddles[0])
+        screen.move(203, WIDTH - EDGE - PADDLE_W, self.paddles[1])
+        screen.move(201, self.x, self.y)
+
     def bounce(self, seat, x):
         top = self.paddles[seat]
         if top - BALL < self.y < top + PADDLE_H:

@@ -48,7 +48,7 @@ If you have ever lost a whole evening to "it should only take five minutes", thi
 - **🧸 A matching skin.** A light, cozy look for Kodi, with a smiling mascot.
 - **🍿 YouTube, Netflix and Prime Video in one menu.** The last two are optional, need your own subscription, and show up
   once their add-ons are installed. *(Prime Video plays on my box; Netflix isn't confirmed yet.)*
-- **🎮 Games for two.** Pong and Trivia Buzzer, with your phones as controllers. [Telly Games](games/README.md).
+- **🎮 Games for two.** Pong, trivia, Connect Four and four more, with your phones as controllers. [Telly Games](games/README.md).
 - **🪶 Tuned for a weak box.** The settings that keep Kodi usable with 800 MB of RAM, and fixes for the problems I hit.
   [Box setup](docs/box-setup.md).
 

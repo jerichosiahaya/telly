@@ -37,7 +37,7 @@ class Trivia:
         elif self.phase == "answer" and seat == self.turn and message.get("pick") in (0, 1, 2, 3):
             self.pick(message["pick"] == self.question["answer"])
         elif self.phase == "over" and message.get("again") is True:
-            self.phase = "again"  # main.py fetches new questions
+            self.phase = "again"  # main.py starts a new game, with new questions
 
     def pick(self, right):
         self.tried.add(self.turn)
@@ -83,8 +83,26 @@ class Trivia:
             return f"Player {self.turn + 1} {'steals' if self.tried else 'answers'}"
         if self.phase == "reveal":
             return "Nobody got it" if self.right is None else f"Point for Player {self.right + 1}!"
+        return self.result()
+
+    def result(self):
+        if self.phase not in ("over", "again"):
+            return ""
         a, b = self.score
         return "It's a draw!" if a == b else f"Player {1 if a > b else 2} wins!"
+
+    def draw(self, screen):
+        if self.phase in ("over", "again"):
+            return
+        question = self.question
+        screen.put("en", question["en"])
+        screen.put("id", question["id"])
+        for i, option in enumerate(question["options"]):
+            screen.put(f"option{i}", f"{'ABCD'[i]}.  {option}")
+        screen.put("right", question["answer"] if self.phase == "reveal" else "")
+        screen.put("headline", self.headline())
+        screen.put("clock", int(self.left) + 1 if self.phase != "reveal" else "")
+        screen.put("round", f"Question {self.number + 1} / {min(ROUNDS, len(self.pool))}")
 
 
 def shuffled(question):
@@ -95,5 +113,6 @@ def shuffled(question):
         "en": en["q"],
         "id": "" if id["q"] == en["q"] else id["q"],
         "options": [both(en["options"][i], id["options"][i]) for i in order],
+        "emoji": question.get("emoji", ""),
         "answer": order.index(question["answer"]),
     }

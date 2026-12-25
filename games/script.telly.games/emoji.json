@@ -1,0 +1,442 @@
+[
+ {
+  "emoji": "🦁👑",
+  "en": {
+   "q": "Which film is this?",
+   "options": [
+    "The Lion King",
+    "Madagascar",
+    "Zootopia",
+    "The Jungle Book"
+   ]
+  },
+  "id": {
+   "q": "Film apa ini?",
+   "options": [
+    "The Lion King",
+    "Madagascar",
+    "Zootopia",
+    "The Jungle Book"
+   ]
+  },
+  "answer": 0
+ },
+ {
+  "emoji": "🚢🧊💔",
+  "en": {
+   "q": "Which film is this?",
+   "options": [
+    "Titanic",
+    "Frozen",
+    "Moana",
+    "Life of Pi"
+   ]
+  },
+  "id": {
+   "q": "Film apa ini?",
+   "options": [
+    "Titanic",
+    "Frozen",
+    "Moana",
+    "Life of Pi"
+   ]
+  },
+  "answer": 0
+ },
+ {
+  "emoji": "🕷️🧑",
+  "en": {
+   "q": "Which film is this?",
+   "options": [
+    "Spider-Man",
+    "Batman",
+    "Ant-Man",
+    "Iron Man"
+   ]
+  },
+  "id": {
+   "q": "Film apa ini?",
+   "options": [
+    "Spider-Man",
+    "Batman",
+    "Ant-Man",
+    "Iron Man"
+   ]
+  },
+  "answer": 0
+ },
+ {
+  "emoji": "🐠🔍",
+  "en": {
+   "q": "Which film is this?",
+   "options": [
+    "Finding Nemo",
+    "The Little Mermaid",
+    "Jaws",
+    "Shark Tale"
+   ]
+  },
+  "id": {
+   "q": "Film apa ini?",
+   "options": [
+    "Finding Nemo",
+    "The Little Mermaid",
+    "Jaws",
+    "Shark Tale"
+   ]
+  },
+  "answer": 0
+ },
+ {
+  "emoji": "❄️👭⛄",
+  "en": {
+   "q": "Which film is this?",
+   "options": [
+    "Frozen",
+    "Ice Age",
+    "Brave",
+    "Tangled"
+   ]
+  },
+  "id": {
+   "q": "Film apa ini?",
+   "options": [
+    "Frozen",
+    "Ice Age",
+    "Brave",
+    "Tangled"
+   ]
+  },
+  "answer": 0
+ },
+ {
+  "emoji": "🦖🏝️🚙",
+  "en": {
+   "q": "Which film is this?",
+   "options": [
+    "Jurassic Park",
+    "King Kong",
+    "Godzilla",
+    "Ice Age"
+   ]
+  },
+  "id": {
+   "q": "Film apa ini?",
+   "options": [
+    "Jurassic Park",
+    "King Kong",
+    "Godzilla",
+    "Ice Age"
+   ]
+  },
+  "answer": 0
+ },
+ {
+  "emoji": "👻🚫🔫",
+  "en": {
+   "q": "Which film is this?",
+   "options": [
+    "Ghostbusters",
+    "Casper",
+    "Beetlejuice",
+    "The Conjuring"
+   ]
+  },
+  "id": {
+   "q": "Film apa ini?",
+   "options": [
+    "Ghostbusters",
+    "Casper",
+    "Beetlejuice",
+    "The Conjuring"
+   ]
+  },
+  "answer": 0
+ },
+ {
+  "emoji": "🐀👨‍🍳🍲",
+  "en": {
+   "q": "Which film is this?",
+   "options": [
+    "Ratatouille",
+    "Stuart Little",
+    "Chef",
+    "Paddington"
+   ]
+  },
+  "id": {
+   "q": "Film apa ini?",
+   "options": [
+    "Ratatouille",
+    "Stuart Little",
+    "Chef",
+    "Paddington"
+   ]
+  },
+  "answer": 0
+ },
+ {
+  "emoji": "🎈🏠👴",
+  "en": {
+   "q": "Which film is this?",
+   "options": [
+    "Up",
+    "Coco",
+    "Inside Out",
+    "Soul"
+   ]
+  },
+  "id": {
+   "q": "Film apa ini?",
+   "options": [
+    "Up",
+    "Coco",
+    "Inside Out",
+    "Soul"
+   ]
+  },
+  "answer": 0
+ },
+ {
+  "emoji": "⚡👓🧙",
+  "en": {
+   "q": "Which film is this?",
+   "options": [
+    "Harry Potter",
+    "Percy Jackson",
+    "The Hobbit",
+    "Narnia"
+   ]
+  },
+  "id": {
+   "q": "Film apa ini?",
+   "options": [
+    "Harry Potter",
+    "Percy Jackson",
+    "The Hobbit",
+    "Narnia"
+   ]
+  },
+  "answer": 0
+ },
+ {
+  "emoji": "🤡🎈😱",
+  "en": {
+   "q": "Which film is this?",
+   "options": [
+    "It",
+    "Joker",
+    "Dumbo",
+    "Scream"
+   ]
+  },
+  "id": {
+   "q": "Film apa ini?",
+   "options": [
+    "It",
+    "Joker",
+    "Dumbo",
+    "Scream"
+   ]
+  },
+  "answer": 0
+ },
+ {
+  "emoji": "🐼🥋",
+  "en": {
+   "q": "Which film is this?",
+   "options": [
+    "Kung Fu Panda",
+    "The Karate Kid",
+    "Mulan",
+    "Turning Red"
+   ]
+  },
+  "id": {
+   "q": "Film apa ini?",
+   "options": [
+    "Kung Fu Panda",
+    "The Karate Kid",
+    "Mulan",
+    "Turning Red"
+   ]
+  },
+  "answer": 0
+ },
+ {
+  "emoji": "🧜‍♀️🌊🐚",
+  "en": {
+   "q": "Which film is this?",
+   "options": [
+    "The Little Mermaid",
+    "Moana",
+    "Aquaman",
+    "Ponyo"
+   ]
+  },
+  "id": {
+   "q": "Film apa ini?",
+   "options": [
+    "The Little Mermaid",
+    "Moana",
+    "Aquaman",
+    "Ponyo"
+   ]
+  },
+  "answer": 0
+ },
+ {
+  "emoji": "🤖🌱🚀",
+  "en": {
+   "q": "Which film is this?",
+   "options": [
+    "WALL-E",
+    "The Iron Giant",
+    "Big Hero 6",
+    "Robots"
+   ]
+  },
+  "id": {
+   "q": "Film apa ini?",
+   "options": [
+    "WALL-E",
+    "The Iron Giant",
+    "Big Hero 6",
+    "Robots"
+   ]
+  },
+  "answer": 0
+ },
+ {
+  "emoji": "👸🍎💤",
+  "en": {
+   "q": "Which story is this?",
+   "options": [
+    "Snow White",
+    "Cinderella",
+    "Rapunzel",
+    "Sleeping Beauty"
+   ]
+  },
+  "id": {
+   "q": "Cerita apa ini?",
+   "options": [
+    "Putri Salju",
+    "Cinderella",
+    "Rapunzel",
+    "Putri Tidur"
+   ]
+  },
+  "answer": 0
+ },
+ {
+  "emoji": "👠🎃🕛",
+  "en": {
+   "q": "Which story is this?",
+   "options": [
+    "Cinderella",
+    "Snow White",
+    "Beauty and the Beast",
+    "Red Riding Hood"
+   ]
+  },
+  "id": {
+   "q": "Cerita apa ini?",
+   "options": [
+    "Cinderella",
+    "Putri Salju",
+    "Si Cantik dan Si Buruk Rupa",
+    "Si Kerudung Merah"
+   ]
+  },
+  "answer": 0
+ },
+ {
+  "emoji": "👧🔴🐺",
+  "en": {
+   "q": "Which story is this?",
+   "options": [
+    "Red Riding Hood",
+    "Goldilocks",
+    "Three Little Pigs",
+    "Snow White"
+   ]
+  },
+  "id": {
+   "q": "Cerita apa ini?",
+   "options": [
+    "Si Kerudung Merah",
+    "Goldilocks",
+    "Tiga Babi Kecil",
+    "Putri Salju"
+   ]
+  },
+  "answer": 0
+ },
+ {
+  "emoji": "🌈☔🎶",
+  "en": {
+   "q": "Which song is this?",
+   "options": [
+    "Over the Rainbow",
+    "Let It Go",
+    "Umbrella",
+    "Yellow"
+   ]
+  },
+  "id": {
+   "q": "Lagu apa ini?",
+   "options": [
+    "Over the Rainbow",
+    "Let It Go",
+    "Umbrella",
+    "Yellow"
+   ]
+  },
+  "answer": 0
+ },
+ {
+  "emoji": "👶🦈",
+  "en": {
+   "q": "Which song is this?",
+   "options": [
+    "Baby Shark",
+    "Under the Sea",
+    "Baby",
+    "Waka Waka"
+   ]
+  },
+  "id": {
+   "q": "Lagu apa ini?",
+   "options": [
+    "Baby Shark",
+    "Under the Sea",
+    "Baby",
+    "Waka Waka"
+   ]
+  },
+  "answer": 0
+ },
+ {
+  "emoji": "👑🎸🥁👏",
+  "en": {
+   "q": "Which song is this?",
+   "options": [
+    "We Will Rock You",
+    "Billie Jean",
+    "Hey Jude",
+    "Dancing Queen"
+   ]
+  },
+  "id": {
+   "q": "Lagu apa ini?",
+   "options": [
+    "We Will Rock You",
+    "Billie Jean",
+    "Hey Jude",
+    "Dancing Queen"
+   ]
+  },
+  "answer": 0
+ }
+]

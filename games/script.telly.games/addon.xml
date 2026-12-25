@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<addon id="script.telly.games" version="0.1.0" name="Telly Games" provider-name="Jericho Siahaya">
+<addon id="script.telly.games" version="0.2.0" name="Telly Games" provider-name="Jericho Siahaya">
 	<requires>
 		<import addon="xbmc.python" version="3.0.1"/>
 	</requires>
@@ -8,7 +8,7 @@
 	</extension>
 	<extension point="xbmc.addon.metadata">
 		<summary lang="en_GB">Two-player games with phones as controllers</summary>
-		<description lang="en_GB">Pong and Trivia Buzzer. Scan the code on the TV to join from the same Wi-Fi.</description>
+		<description lang="en_GB">Pong, trivia, Connect Four and more. Scan the code on the TV to join from the same Wi-Fi.</description>
 		<platform>all</platform>
 		<license>MIT</license>
 		<source>https://github.com/jerichosiahaya/telly</source>
