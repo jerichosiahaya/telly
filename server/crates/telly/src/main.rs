@@ -88,6 +88,8 @@ struct App {
     last_say: Mutex<Option<Instant>>,
     /// The videos of the last spoken search and the one playing, for "next" and "previous".
     queue: Mutex<(Vec<String>, usize)>,
+    /// What people queued or played as a list. Anything else in Kodi's playlist is autoplay's.
+    picked: Mutex<Vec<String>>,
     trivia: Shelf,
     emoji: Shelf,
 }
@@ -107,16 +109,23 @@ impl Shelf {
 
 const SEND_GAP: Duration = Duration::from_secs(1);
 
+impl App {
+    fn new(config: Config) -> Self {
+        App {
+            trivia: Shelf::open(config.trivia_file.clone()),
+            emoji: Shelf::open(format!("{}.emoji", config.trivia_file)),
+            config,
+            last_send: Mutex::new(None),
+            last_search: Mutex::new(None),
+            last_say: Mutex::new(None),
+            queue: Mutex::default(),
+            picked: Mutex::default(),
+        }
+    }
+}
+
 fn router(config: Config) -> Router {
-    let app = Arc::new(App {
-        trivia: Shelf::open(config.trivia_file.clone()),
-        emoji: Shelf::open(format!("{}.emoji", config.trivia_file)),
-        config,
-        last_send: Mutex::new(None),
-        last_search: Mutex::new(None),
-        last_say: Mutex::new(None),
-        queue: Mutex::default(),
-    });
+    let app = Arc::new(App::new(config));
     Router::new()
         .route("/api/send", post(send))
         .route_layer(middleware::from_fn_with_state(app.clone(), auth))
@@ -190,10 +199,11 @@ async fn send(State(app): State<Arc<App>>, body: String) -> (StatusCode, String)
     if too_soon(&app.last_send) {
         return (StatusCode::TOO_MANY_REQUESTS, "Too fast, try again\n".into());
     }
-    match telly_kodi::play_youtube(&app.config.kodi, &id).await {
+    match telly_kodi::play_youtube(&app.config.kodi, std::slice::from_ref(&id)).await {
         Ok(()) => {
             // Something picked by hand ends the spoken search.
             app.queue.lock().unwrap().0.clear();
+            app.picked.lock().unwrap().clear();
             println!("play {id}");
             (StatusCode::OK, "Sent to TV\n".into())
         }
@@ -282,25 +292,19 @@ async fn mine_list(app: &App, from: &str, id: Option<&str>) -> Result<Vec<serde_
 
 /// Loads the videos into Kodi's playlist, so it carries on by itself.
 async fn play_all(app: &App, videos: &[serde_json::Value]) -> (StatusCode, String) {
-    let items: Vec<serde_json::Value> = videos
+    let ids: Vec<String> = videos
         .iter()
         .filter_map(|v| telly_resolver::resolve(&format!("https://youtu.be/{}", v["id"].as_str()?)))
-        .map(|id| json!({"file": telly_kodi::youtube_path(&id)}))
         .collect();
-    if items.is_empty() {
+    if ids.is_empty() {
         return (StatusCode::NOT_FOUND, "Nothing to play there\n".into());
     }
-    let count = items.len();
-    let kodi = app.config.kodi.as_str();
-    let loaded = async {
-        telly_kodi::call(kodi, "Playlist.Clear", json!({"playlistid": 1})).await?;
-        telly_kodi::call(kodi, "Playlist.Add", json!({"playlistid": 1, "item": items})).await?;
-        telly_kodi::call(kodi, "Player.Open", json!({"item": {"playlistid": 1, "position": 0}})).await
-    };
-    if let Err(e) = loaded.await {
+    let count = ids.len();
+    if let Err(e) = telly_kodi::play_youtube(&app.config.kodi, &ids).await {
         return kodi_down(e);
     }
     app.queue.lock().unwrap().0.clear();
+    *app.picked.lock().unwrap() = ids;
     println!("play {count} videos");
     (StatusCode::OK, format!("Playing {count} videos\n"))
 }
@@ -409,28 +413,40 @@ async fn play_top(app: &App, query: &str) -> (StatusCode, String) {
         Err(failed) => return failed,
     };
     let first = &ids[0];
-    if let Err(e) = telly_kodi::play_youtube(&app.config.kodi, first).await {
+    if let Err(e) = telly_kodi::play_youtube(&app.config.kodi, &ids[..1]).await {
         return kodi_down(e);
     }
     println!("play {first}");
     let reply = format!("Playing: {title}\n");
     *app.queue.lock().unwrap() = (ids, 0);
+    app.picked.lock().unwrap().clear();
     (StatusCode::OK, reply)
 }
 
-/// Adds to Kodi's video playlist, which whatever Telly or the add-on plays is already in.
-async fn enqueue(kodi: &str, id: &str) -> std::io::Result<()> {
-    let item = json!({"file": telly_kodi::youtube_path(id)});
+/// Adds to Kodi's video playlist, which whatever Telly or the add-on plays is already in:
+/// after what is playing and what people picked before, but ahead of autoplay's own choice.
+async fn enqueue(app: &App, id: &str) -> std::io::Result<()> {
+    let kodi = app.config.kodi.as_str();
     let players = telly_kodi::call(kodi, "Player.GetActivePlayers", json!({})).await?;
-    let idle = players[0]["playerid"].is_null();
-    if idle {
-        telly_kodi::call(kodi, "Playlist.Clear", json!({"playlistid": 1})).await?;
-    }
-    telly_kodi::call(kodi, "Playlist.Add", json!({"playlistid": 1, "item": item})).await?;
-    if idle {
-        telly_kodi::call(kodi, "Player.Open", json!({"item": {"playlistid": 1, "position": 0}})).await?;
-    }
+    let Some(player) = players[0]["playerid"].as_i64() else {
+        telly_kodi::play_youtube(kodi, &[id.to_string()]).await?;
+        *app.picked.lock().unwrap() = vec![id.to_string()];
+        return Ok(());
+    };
+    let now = telly_kodi::call(kodi, "Player.GetProperties", json!({"playerid": player, "properties": ["position"]})).await?;
+    let next = now["position"].as_i64().unwrap_or(-1) + 1;
+    let coming = telly_kodi::call(kodi, "Playlist.GetItems", json!({"playlistid": 1, "properties": ["file"], "limits": {"start": next}})).await?;
+    let at = next as usize + picked_ahead(&coming["items"], &app.picked.lock().unwrap());
+    let item = json!({"file": telly_kodi::youtube_path(id)});
+    telly_kodi::call(kodi, "Playlist.Insert", json!({"playlistid": 1, "position": at, "item": item})).await?;
+    app.picked.lock().unwrap().push(id.to_string());
     Ok(())
+}
+
+/// How many of the coming items end with the last one people picked.
+fn picked_ahead(coming: &serde_json::Value, picked: &[String]) -> usize {
+    let is_picked = |item: &serde_json::Value| picked.iter().any(|id| item["file"] == telly_kodi::youtube_path(id).as_str());
+    coming.as_array().and_then(|items| items.iter().rposition(is_picked)).map_or(0, |last| last + 1)
 }
 
 /// Moves within Kodi's playlist if something was queued that way. False if there is nowhere to go.
@@ -491,7 +507,7 @@ async fn web_chat(State(app): State<Arc<App>>, headers: HeaderMap, body: String)
         match action {
             chat::Action::Play(query) => lines.push(play_top(&app, &query).await.1),
             chat::Action::Queue(query) => lines.push(match hits(&app, &query).await {
-                Ok((ids, title)) => match enqueue(&config.kodi, &ids[0]).await {
+                Ok((ids, title)) => match enqueue(&app, &ids[0]).await {
                     Ok(()) => {
                         println!("queue {}", ids[0]);
                         format!("Queued: {title}")
@@ -656,7 +672,7 @@ async fn run(app: &App, order: say::Order) -> std::io::Result<&'static str> {
             let Some(id) = found else {
                 return Ok("No other video to go to. Say what you want to watch");
             };
-            telly_kodi::play_youtube(kodi, &id).await?;
+            telly_kodi::play_youtube(kodi, &[id]).await?;
             Ok(if order == Next { "Next video" } else { "Previous video" })
         }
         Pause | Resume | Stop => {
@@ -837,8 +853,10 @@ mod tests {
         assert_eq!(post(addr, TOKEN, &"x".repeat(5000)).await, 413);
         assert!(calls.try_recv().is_err(), "rejected requests must not reach Kodi");
         assert_eq!(post(addr, TOKEN, r#"{"text":"Look https://youtu.be/dQw4w9WgXcQ"}"#).await, 200);
+        assert!(calls.recv().await.unwrap().contains("Playlist.Clear"));
         let call = calls.recv().await.unwrap();
         assert!(call.contains("plugin://plugin.video.youtube/play/?video_id=dQw4w9WgXcQ"), "{call}");
+        assert!(calls.recv().await.unwrap().contains("Player.Open"));
         assert_eq!(post(addr, TOKEN, "https://youtu.be/dQw4w9WgXcQ").await, 429);
     }
 
@@ -877,6 +895,7 @@ mod tests {
         assert!(calls.try_recv().is_err(), "rejected requests must not reach Kodi");
         let ok = request(addr, &send("192.168.1.2:8765", "application/json"), body).await;
         assert!(ok.starts_with("HTTP/1.1 200"), "{ok}");
+        assert!(calls.recv().await.unwrap().contains("Playlist.Clear"));
         assert!(calls.recv().await.unwrap().contains("video_id=dQw4w9WgXcQ"));
     }
 
@@ -933,10 +952,20 @@ mod tests {
         assert!(calls.try_recv().is_err());
     }
 
+    #[test]
+    fn picks_go_ahead_of_autoplay() {
+        let coming = |ids: &[&str]| json!(ids.iter().map(|id| json!({"file": telly_kodi::youtube_path(id)})).collect::<Vec<_>>());
+        let picked = ["a".to_string(), "b".to_string()];
+        assert_eq!(picked_ahead(&coming(&["auto"]), &picked), 0);
+        assert_eq!(picked_ahead(&coming(&["a", "b", "auto", "auto2"]), &picked), 2);
+        assert_eq!(picked_ahead(&coming(&[]), &picked), 0);
+        assert_eq!(picked_ahead(&json!(null), &picked), 0);
+    }
+
     #[tokio::test]
     async fn queueing_on_an_idle_tv_starts_the_playlist() {
         let (kodi, mut calls) = fake_kodi().await;
-        enqueue(&kodi, "dQw4w9WgXcQ").await.unwrap();
+        enqueue(&App::new(config(kodi, "", "")), "dQw4w9WgXcQ").await.unwrap();
         for method in ["Player.GetActivePlayers", "Playlist.Clear", "Playlist.Add", "Player.Open"] {
             assert!(calls.recv().await.unwrap().contains(method), "{method}");
         }

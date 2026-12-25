@@ -42,6 +42,7 @@ file when it exits.
 Install the add-on from Kodi's own repository and give it
 [your own API key](https://github.com/anxdpanic/plugin.video.youtube/issues/1095). Then, in its settings:
 
+- **Auto-play suggested videos: on.** When a video ends, a related one starts. Queue something and it goes first.
 - **H.264 only, 720p at most.** Turn VP9, AV1 and HDR off.
 - **Dubbed in English?** Turn off "Prefer dubbed audio" and "Prefer automatically translated dubbed audio".
 - **Freezes after a few seconds with 403 errors in the log?** It's

@@ -48,7 +48,11 @@ pub fn youtube_path(video_id: &str) -> String {
     format!("plugin://plugin.video.youtube/play/?video_id={video_id}")
 }
 
-pub async fn play_youtube(addr: &str, video_id: &str) -> io::Result<()> {
-    let file = youtube_path(video_id);
-    call(addr, "Player.Open", json!({"item": {"file": file}})).await.map(drop)
+/// Plays the videos in order, through Kodi's playlist: opening a bare link would wipe
+/// the related video that the YouTube add-on lines up for autoplay.
+pub async fn play_youtube(addr: &str, video_ids: &[String]) -> io::Result<()> {
+    let items: Vec<Value> = video_ids.iter().map(|id| json!({"file": youtube_path(id)})).collect();
+    call(addr, "Playlist.Clear", json!({"playlistid": 1})).await?;
+    call(addr, "Playlist.Add", json!({"playlistid": 1, "item": items})).await?;
+    call(addr, "Player.Open", json!({"item": {"playlistid": 1, "position": 0}})).await.map(drop)
 }
