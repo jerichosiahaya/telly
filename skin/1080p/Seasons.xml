@@ -1,0 +1,77 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Holiday decorations for the home screen. Kodi checks the date by itself.
+     Dates are month-day, and the end day is the first day without decorations.
+     To preview one, or turn them all off: kodi-send -a "Skin.SetString(Season,christmas)"
+     (christmas, newyear, lunar or off). Skin.Reset(Season) goes back to the calendar. -->
+<includes>
+	<expression name="Christmas">[String.IsEmpty(Skin.String(Season)) + [System.Date(12-01,12-27)]] | String.IsEqual(Skin.String(Season),christmas)</expression>
+	<expression name="NewYear">[String.IsEmpty(Skin.String(Season)) + [System.Date(12-31,01-02)]] | String.IsEqual(Skin.String(Season),newyear)</expression>
+	<!-- shortcut: Chinese New Year moves, so its dates end in 2031; add more years before then. -->
+	<expression name="LunarNewYear">[String.IsEmpty(Skin.String(Season)) + [[String.IsEqual(System.Date(yyyy),2027) + System.Date(01-30,02-21)] | [String.IsEqual(System.Date(yyyy),2028) + System.Date(01-19,02-10)] | [String.IsEqual(System.Date(yyyy),2029) + System.Date(02-06,02-28)] | [String.IsEqual(System.Date(yyyy),2030) + System.Date(01-27,02-18)] | [String.IsEqual(System.Date(yyyy),2031) + System.Date(01-16,02-07)]]] | String.IsEqual(Skin.String(Season),lunar)</expression>
+	<expression name="Season">$EXP[Christmas] | $EXP[NewYear] | $EXP[LunarNewYear]</expression>
+
+	<variable name="SeasonText">
+		<value condition="$EXP[Season]">cream</value>
+		<value>white</value>
+	</variable>
+	<variable name="SeasonText2">
+		<value condition="$EXP[Season]">cream</value>
+		<value>grey2</value>
+	</variable>
+	<variable name="SeasonPanel">
+		<value condition="$EXP[Season]">FFFFF3DC</value>
+		<value>FFDCEADF</value>
+	</variable>
+	<variable name="SeasonPill">
+		<value condition="$EXP[Christmas]">FFFF9A8C</value>
+		<value condition="$EXP[NewYear]">FFF6C453</value>
+		<value condition="$EXP[LunarNewYear]">FFF6C453</value>
+		<value>FFFFB8A3</value>
+	</variable>
+
+	<include name="SeasonBack">
+		<control type="group">
+			<visible>$EXP[Christmas]</visible>
+			<control type="image"><left>0</left><top>0</top><width>1920</width><height>1080</height><texture colordiffuse="FF24594A">white.png</texture></control>
+			<control type="image"><left>0</left><top>0</top><width>1920</width><height>52</height><texture>lights.png</texture></control>
+			<!-- The only thing that moves. It stops while something plays and after a minute without a key press. -->
+			<control type="group">
+			<visible>!Player.HasMedia + !System.IdleTime(60)</visible>
+			<control type="image"><left>30</left><top>-40</top><width>14</width><height>14</height><texture>snowflake.png</texture><animation effect="slide" start="0,0" end="-30,1130" time="18000" loop="true" condition="true">Conditional</animation></control>
+			<control type="image"><left>330</left><top>-40</top><width>26</width><height>26</height><texture>snowflake.png</texture><animation effect="slide" start="0,-130" end="30,1130" time="20000" loop="true" condition="true">Conditional</animation></control>
+			<control type="image"><left>640</left><top>-40</top><width>14</width><height>14</height><texture>snowflake.png</texture><animation effect="slide" start="0,-260" end="-30,1130" time="15000" loop="true" condition="true">Conditional</animation></control>
+			<control type="image"><left>875</left><top>-40</top><width>14</width><height>14</height><texture>snowflake.png</texture><animation effect="slide" start="0,-390" end="30,1130" time="20000" loop="true" condition="true">Conditional</animation></control>
+			<control type="image"><left>1130</left><top>-40</top><width>14</width><height>14</height><texture>snowflake.png</texture><animation effect="slide" start="0,-520" end="30,1130" time="17000" loop="true" condition="true">Conditional</animation></control>
+			<control type="image"><left>1330</left><top>-40</top><width>20</width><height>20</height><texture>snowflake.png</texture><animation effect="slide" start="0,-650" end="-30,1130" time="16000" loop="true" condition="true">Conditional</animation></control>
+			<control type="image"><left>1530</left><top>-40</top><width>20</width><height>20</height><texture>snowflake.png</texture><animation effect="slide" start="0,-780" end="-30,1130" time="17000" loop="true" condition="true">Conditional</animation></control>
+			<control type="image"><left>1860</left><top>-40</top><width>26</width><height>26</height><texture>snowflake.png</texture><animation effect="slide" start="0,-910" end="30,1130" time="18000" loop="true" condition="true">Conditional</animation></control>
+			</control>
+			<control type="image"><left>0</left><top>1000</top><width>1920</width><height>80</height><texture>snow-ground.png</texture></control>
+		</control>
+		<control type="group">
+			<visible>$EXP[NewYear]</visible>
+			<control type="image"><left>0</left><top>0</top><width>1920</width><height>1080</height><texture colordiffuse="FF17142F">white.png</texture></control>
+			<control type="image"><left>440</left><top>5</top><width>210</width><height>210</height><texture>firework.png</texture></control>
+			<control type="image"><left>1290</left><top>150</top><width>220</width><height>220</height><texture>firework.png</texture></control>
+			<control type="image"><left>665</left><top>60</top><width>120</width><height>120</height><texture>firework.png</texture></control>
+			<control type="image"><left>1180</left><top>20</top><width>110</width><height>110</height><texture>firework.png</texture></control>
+			<control type="image"><left>870</left><top>930</top><width>130</width><height>130</height><texture>firework.png</texture></control>
+			<control type="image"><left>1700</left><top>945</top><width>130</width><height>130</height><texture>firework.png</texture></control>
+		</control>
+		<control type="group">
+			<visible>$EXP[LunarNewYear]</visible>
+			<control type="image"><left>0</left><top>0</top><width>1920</width><height>1080</height><texture colordiffuse="FF9E1B22">white.png</texture></control>
+			<control type="image"><left>480</left><top>0</top><width>130</width><height>210</height><texture>lantern.png</texture></control>
+			<control type="image"><left>640</left><top>0</top><width>93</width><height>150</height><texture>lantern.png</texture></control>
+			<control type="image"><left>1290</left><top>0</top><width>130</width><height>210</height><texture>lantern.png</texture></control>
+			<control type="image"><left>1450</left><top>0</top><width>93</width><height>150</height><texture>lantern.png</texture></control>
+		</control>
+		<control type="image"><left>1535</left><top>130</top><width>280</width><height>280</height><texture>season-moon.png</texture><visible>$EXP[Season]</visible></control>
+	</include>
+
+	<include name="SeasonFront">
+		<control type="image"><left>1560</left><top>160</top><width>230</width><height>230</height><aspectratio>keep</aspectratio><texture>wear-christmas.png</texture><visible>$EXP[Christmas]</visible></control>
+		<control type="image"><left>1560</left><top>160</top><width>230</width><height>230</height><aspectratio>keep</aspectratio><texture>wear-lunar.png</texture><visible>$EXP[LunarNewYear]</visible></control>
+		<control type="label"><left>920</left><top>960</top><width>900</width><height>70</height><font>font28_title</font><align>center</align><aligny>center</aligny><textcolor>cream</textcolor><label>Happy New Year $INFO[System.Date(yyyy)]!</label><visible>$EXP[NewYear] + !System.Date(12-31,01-01)</visible></control>
+	</include>
+</includes>

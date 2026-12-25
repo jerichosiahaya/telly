@@ -24,7 +24,7 @@ COLORS = {
 
 # Images redrawn as flat shapes: name -> (colour, corner radius).
 SHAPES = {
-    "pill": (PEACH, 20), "pill-off": ("#ffffff99", 20), "panel": (SAGE, 24), "white": ("white", 0),
+    "pill": (PEACH, 20), "pill-off": ("#ffffff99", 20), "panel": (SAGE, 24), "pill-white": ("white", 20), "panel-white": ("white", 24), "white": ("white", 0),
     "button-focus": (PEACH, 5), "button-focus2": (PEACH, 5), "MenuItemFO": (PEACH, 5), "folder-focus": (PEACH, 5),
     "StackFO": (PEACH, 5), "VideoWindowFO": (PEACH, 2), "SubMenuBack-MiddleFO": (PEACH, 5), "HomeSubFO": (PEACH, 5),
     "KeyboardCornerBottom": (PEACH, 20), "KeyboardCornerTop": (PEACH, 20),
@@ -76,6 +76,8 @@ def xml(text, name):
     text = re.sub(r"special://skin/backgrounds/(settings|tv|media-overlay)\.jpg", "HomeBack.png", text)
 
     if name == "Includes.xml":
+        text = text.replace("<includes>", '<includes>\n\t<include file="Seasons.xml" />', 1)
+        assert "Seasons.xml" in text
         both = FADE.format("WindowOpen") + FADE.format("WindowClose")
         for include, body in [("Window_OpenClose_Animation", both), ("dialogeffect", "<depth>DepthDialog</depth>" + both)]:
             text, n = re.subn(rf'(<include name="{include}">).*?(</include>)', rf"\g<1>{body}\g<2>", text, flags=re.S)
@@ -128,7 +130,8 @@ def art(source, out):
         else:
             magick("-size", "16x16", f"xc:{colour}", target)
     for face in (HERE / "art").glob("*.svg"):
-        subprocess.run(["rsvg-convert", "-w", "240", "-o", out / f"{face.stem}.png", face], check=True)
+        size = ["-w", "240"] if face.stem.startswith("telly-") else []
+        subprocess.run(["rsvg-convert", *size, "-o", out / f"{face.stem}.png", face], check=True)
 
 
 def main():
@@ -143,7 +146,8 @@ def main():
 
     for file in (source / "1080p").glob("*.xml"):
         (out / "1080p" / file.name).write_text(xml(file.read_text("utf-8"), file.name), "utf-8")
-    shutil.copy(HERE / "1080p" / "Home.xml", out / "1080p" / "Home.xml")
+    for ours in (HERE / "1080p").glob("*.xml"):
+        shutil.copy(ours, out / "1080p" / ours.name)
     colors = "".join(f'\t<color name="{n}">FF{c[1:].upper()}</color>\n' for n, c in COLORS.items())
     (out / "colors" / "defaults.xml").write_text(f'<?xml version="1.0" encoding="UTF-8"?>\n<colors>\n{colors}</colors>\n')
     shutil.copytree(HERE / "fonts", out / "fonts")

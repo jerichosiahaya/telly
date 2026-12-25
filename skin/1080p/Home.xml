@@ -5,6 +5,7 @@
 	<include>Window_OpenClose_Animation</include>
 	<controls>
 		<include>CommonBackground</include>
+		<include>SeasonBack</include>
 		<control type="label">
 			<left>100</left>
 			<top>60</top>
@@ -12,6 +13,7 @@
 			<height>70</height>
 			<font>font_MainMenu</font>
 			<aligny>center</aligny>
+			<textcolor>$VAR[SeasonText]</textcolor>
 			<label>[B]Telly[/B]</label>
 		</control>
 		<control type="label">
@@ -21,6 +23,7 @@
 			<height>70</height>
 			<font>font28_title</font>
 			<aligny>center</aligny>
+			<textcolor>$VAR[SeasonText]</textcolor>
 			<label>$INFO[System.Time]</label>
 		</control>
 		<control type="label">
@@ -29,7 +32,7 @@
 			<width>700</width>
 			<height>40</height>
 			<font>font13</font>
-			<textcolor>grey2</textcolor>
+			<textcolor>$VAR[SeasonText2]</textcolor>
 			<aligny>center</aligny>
 			<label>$INFO[System.Date]</label>
 		</control>
@@ -40,7 +43,7 @@
 			<top>220</top>
 			<width>780</width>
 			<height>790</height>
-			<texture border="24">panel.png</texture>
+			<texture border="24" colordiffuse="$VAR[SeasonPanel]">panel-white.png</texture>
 		</control>
 		<control type="list" id="9000">
 			<left>110</left>
@@ -58,7 +61,7 @@
 					<control type="label"><left>124</left><top>4</top><width>570</width><height>99</height><font>font_MainMenu</font><textcolor>white</textcolor><aligny>center</aligny><label>$INFO[ListItem.Label]</label></control>
 			</itemlayout>
 			<focusedlayout width="720" height="107">
-					<control type="image"><left>0</left><top>4</top><width>720</width><height>99</height><texture border="20">pill.png</texture><visible>Control.HasFocus(9000)</visible></control><control type="image"><left>36</left><top>26</top><width>56</width><height>56</height><aspectratio>keep</aspectratio><texture>$INFO[ListItem.Icon]</texture></control>
+					<control type="image"><left>0</left><top>4</top><width>720</width><height>99</height><texture border="20" colordiffuse="$VAR[SeasonPill]">pill-white.png</texture><visible>Control.HasFocus(9000)</visible></control><control type="image"><left>36</left><top>26</top><width>56</width><height>56</height><aspectratio>keep</aspectratio><texture>$INFO[ListItem.Icon]</texture></control>
 					<control type="label"><left>124</left><top>4</top><width>570</width><height>99</height><font>font_MainMenu</font><textcolor>white</textcolor><aligny>center</aligny><label>$INFO[ListItem.Label]</label></control>
 			</focusedlayout>
 			<content>
@@ -109,8 +112,8 @@
 			<width>900</width>
 			<height>240</height>
 			<label />
-			<texturefocus border="24">pill.png</texturefocus>
-			<texturenofocus border="24">panel.png</texturenofocus>
+			<texturefocus border="24" colordiffuse="$VAR[SeasonPill]">pill-white.png</texturefocus>
+			<texturenofocus border="24" colordiffuse="$VAR[SeasonPanel]">panel-white.png</texturenofocus>
 			<onclick>FullScreen</onclick>
 			<onleft>9000</onleft>
 			<onright>9100</onright>
@@ -186,6 +189,7 @@
 			<texture>telly-awake.png</texture>
 			<visible>![Player.HasMedia + !Player.Paused] + !System.IdleTime(60)</visible>
 		</control>
+		<include>SeasonFront</include>
 
 		<!-- extras/qr.png is made at install time, from the box's own address. -->
 		<control type="image">
@@ -193,7 +197,7 @@
 			<top>680</top>
 			<width>900</width>
 			<height>260</height>
-			<texture border="24">panel.png</texture>
+			<texture border="24" colordiffuse="$VAR[SeasonPanel]">panel-white.png</texture>
 		</control>
 		<control type="image">
 			<left>950</left>

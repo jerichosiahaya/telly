@@ -28,7 +28,8 @@ only the changes. `build.py` takes a Confluence checkout and:
 |---|---|
 | `build.py` | The build. Colours and shapes are tables at the top |
 | `1080p/Home.xml` | The home screen, written for Telly |
-| `art/` | The mascot's three faces |
+| `1080p/Seasons.xml` | Holiday decorations for the home screen, and their dates |
+| `art/` | The mascot's three faces, what it wears, and the decorations |
 | `fonts/` | Nunito in two weights |
 | `skin.sh` | Installs the skin and switches between it and Confluence |
 
@@ -56,6 +57,16 @@ skin/skin.sh root@<box-ip> confluence
 
 Or on the TV: **Settings > Interface > Skin**. Confluence has to be installed on the box; Telly never changes it.
 Kodi's settings from before the last switch are kept in `/storage/telly/guisettings.xml.bak`.
+
+## Holidays
+
+The home screen dresses up by itself, using the box's date: Christmas (1 to 26 December), New Year (31 December and
+1 January) and Chinese New Year (a week before to two weeks after; dates are filled in up to 2031). To preview one:
+
+```sh
+ssh root@<box-ip> 'kodi-send -a "Skin.SetString(Season,newyear)"'   # or christmas, lunar, off
+ssh root@<box-ip> 'kodi-send -a "Skin.Reset(Season)"'               # back to the calendar
+```
 
 ## Change something
 
