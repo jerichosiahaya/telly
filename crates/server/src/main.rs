@@ -1,0 +1,225 @@
+use axum::{
+    extract::{ConnectInfo, DefaultBodyLimit, Request, State},
+    http::{header::AUTHORIZATION, StatusCode},
+    middleware::{self, Next},
+    response::{IntoResponse, Response},
+    routing::{get, post},
+    Router,
+};
+use serde::Deserialize;
+use std::{
+    net::{IpAddr, SocketAddr},
+    sync::{Arc, Mutex},
+    time::{Duration, Instant},
+};
+
+#[derive(Deserialize)]
+#[serde(deny_unknown_fields)]
+struct Config {
+    token: String,
+    #[serde(default = "default_bind")]
+    bind: SocketAddr,
+    #[serde(default = "default_kodi")]
+    kodi: String,
+}
+
+fn default_bind() -> SocketAddr {
+    SocketAddr::from(([0, 0, 0, 0], 8765))
+}
+
+fn default_kodi() -> String {
+    "127.0.0.1:9090".into()
+}
+
+struct App {
+    config: Config,
+    last_send: Mutex<Option<Instant>>,
+}
+
+const SEND_GAP: Duration = Duration::from_secs(1);
+
+fn router(config: Config) -> Router {
+    let app = Arc::new(App { config, last_send: Mutex::new(None) });
+    Router::new()
+        .route("/api/send", post(send))
+        .route_layer(middleware::from_fn_with_state(app.clone(), auth))
+        .route("/healthz", get(healthz))
+        .layer(middleware::from_fn(lan_only))
+        .layer(DefaultBodyLimit::max(4 * 1024))
+        .with_state(app)
+}
+
+fn is_local(ip: IpAddr) -> bool {
+    match ip.to_canonical() {
+        IpAddr::V4(ip) => ip.is_private() || ip.is_loopback() || ip.is_link_local(),
+        IpAddr::V6(ip) => ip.is_loopback(),
+    }
+}
+
+async fn lan_only(ConnectInfo(peer): ConnectInfo<SocketAddr>, request: Request, next: Next) -> Response {
+    if !is_local(peer.ip()) {
+        return StatusCode::FORBIDDEN.into_response();
+    }
+    next.run(request).await
+}
+
+// Compares every byte so the response time doesn't leak how much of the token matched.
+fn same(a: &[u8], b: &[u8]) -> bool {
+    a.len() == b.len() && a.iter().zip(b).fold(0, |acc, (x, y)| acc | (x ^ y)) == 0
+}
+
+async fn auth(State(app): State<Arc<App>>, request: Request, next: Next) -> Response {
+    let given = request
+        .headers()
+        .get(AUTHORIZATION)
+        .and_then(|v| v.as_bytes().strip_prefix(b"Bearer "));
+    if !given.is_some_and(|t| same(t, app.config.token.as_bytes())) {
+        return (StatusCode::UNAUTHORIZED, "Wrong or missing token\n").into_response();
+    }
+    next.run(request).await
+}
+
+/// Accepts `{"text": "..."}` (or "url"), or the shared text as the whole body,
+/// so the phone never has to JSON-escape what it was given.
+fn shared_text(body: &str) -> String {
+    let json: Option<serde_json::Value> = serde_json::from_str(body).ok();
+    let field = |name| json.as_ref()?.get(name)?.as_str();
+    field("text").or_else(|| field("url")).unwrap_or(body).to_string()
+}
+
+async fn send(State(app): State<Arc<App>>, body: String) -> (StatusCode, String) {
+    let Some(id) = telly_resolver::resolve(&shared_text(&body)) else {
+        return (StatusCode::UNPROCESSABLE_ENTITY, "No YouTube video link found\n".into());
+    };
+    {
+        let mut last = app.last_send.lock().unwrap();
+        if last.is_some_and(|at| at.elapsed() < SEND_GAP) {
+            return (StatusCode::TOO_MANY_REQUESTS, "Too fast, try again\n".into());
+        }
+        *last = Some(Instant::now());
+    }
+    match telly_kodi::play_youtube(&app.config.kodi, &id).await {
+        Ok(()) => {
+            println!("play {id}");
+            (StatusCode::OK, "Sent to TV\n".into())
+        }
+        Err(e) => {
+            eprintln!("play {id} failed: {e}");
+            (StatusCode::BAD_GATEWAY, "Kodi is not responding\n".into())
+        }
+    }
+}
+
+async fn healthz(State(app): State<Arc<App>>) -> (StatusCode, &'static str) {
+    match telly_kodi::ping(&app.config.kodi).await {
+        Ok(()) => (StatusCode::OK, "ok\n"),
+        Err(_) => (StatusCode::SERVICE_UNAVAILABLE, "Kodi unreachable\n"),
+    }
+}
+
+fn load_config(path: &str) -> Result<Config, String> {
+    let text = std::fs::read_to_string(path).map_err(|e| format!("{path}: {e}"))?;
+    // The parse error is not printed in full: it would quote the line holding the token.
+    let config: Config = toml::from_str(&text).map_err(|e| format!("{path}: {}", e.message()))?;
+    if config.token.len() < 32 {
+        return Err(format!("{path}: token must be at least 32 characters"));
+    }
+    Ok(config)
+}
+
+#[tokio::main(flavor = "current_thread")]
+async fn main() -> Result<(), Box<dyn std::error::Error>> {
+    let args: Vec<String> = std::env::args().skip(1).collect();
+    let path = match args.iter().map(String::as_str).collect::<Vec<_>>()[..] {
+        ["--version"] => {
+            println!("telly {} {}", env!("CARGO_PKG_VERSION"), std::env::consts::ARCH);
+            return Ok(());
+        }
+        ["--config", path] => path,
+        _ => return Err("usage: telly --config <file> | --version".into()),
+    };
+    let config = load_config(path)?;
+    let listener = tokio::net::TcpListener::bind(config.bind).await?;
+    println!("listening on {}, Kodi at {}", config.bind, config.kodi);
+    let service = router(config).into_make_service_with_connect_info::<SocketAddr>();
+    axum::serve(listener, service).await?;
+    Ok(())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use tokio::{
+        io::{AsyncReadExt, AsyncWriteExt},
+        net::{TcpListener, TcpStream},
+        sync::mpsc,
+    };
+
+    const TOKEN: &str = "0123456789abcdef0123456789abcdef";
+
+    /// Records each request, sends a notification first, then the reply.
+    async fn fake_kodi() -> (String, mpsc::UnboundedReceiver<String>) {
+        let listener = TcpListener::bind("127.0.0.1:0").await.unwrap();
+        let addr = listener.local_addr().unwrap().to_string();
+        let (tx, rx) = mpsc::unbounded_channel();
+        tokio::spawn(async move {
+            loop {
+                let (mut stream, _) = listener.accept().await.unwrap();
+                let mut buf = [0; 1024];
+                let n = stream.read(&mut buf).await.unwrap();
+                tx.send(String::from_utf8_lossy(&buf[..n]).into_owned()).unwrap();
+                let reply = r#"{"jsonrpc":"2.0","method":"Player.OnPlay"}{"id":1,"jsonrpc":"2.0","result":"OK"}"#;
+                stream.write_all(reply.as_bytes()).await.unwrap();
+            }
+        });
+        (addr, rx)
+    }
+
+    async fn daemon(kodi: String) -> SocketAddr {
+        let config = Config { token: TOKEN.into(), bind: default_bind(), kodi };
+        let listener = TcpListener::bind("127.0.0.1:0").await.unwrap();
+        let addr = listener.local_addr().unwrap();
+        let service = router(config).into_make_service_with_connect_info::<SocketAddr>();
+        tokio::spawn(async move { axum::serve(listener, service).await.unwrap() });
+        addr
+    }
+
+    async fn post(addr: SocketAddr, token: &str, body: &str) -> u16 {
+        let request = format!(
+            "POST /api/send HTTP/1.1\r\nHost: t\r\nConnection: close\r\nAuthorization: Bearer {token}\r\nContent-Length: {}\r\n\r\n{body}",
+            body.len()
+        );
+        let mut stream = TcpStream::connect(addr).await.unwrap();
+        stream.write_all(request.as_bytes()).await.unwrap();
+        let mut response = Vec::new();
+        let _ = stream.read_to_end(&mut response).await;
+        String::from_utf8_lossy(&response)[9..12].parse().unwrap()
+    }
+
+    #[tokio::test]
+    async fn send_flow() {
+        let (kodi, mut calls) = fake_kodi().await;
+        let addr = daemon(kodi).await;
+        assert_eq!(post(addr, "wrong", "https://youtu.be/dQw4w9WgXcQ").await, 401);
+        assert_eq!(post(addr, TOKEN, "no link here").await, 422);
+        assert_eq!(post(addr, TOKEN, &"x".repeat(5000)).await, 413);
+        assert!(calls.try_recv().is_err(), "rejected requests must not reach Kodi");
+        assert_eq!(post(addr, TOKEN, r#"{"text":"Look https://youtu.be/dQw4w9WgXcQ"}"#).await, 200);
+        let call = calls.recv().await.unwrap();
+        assert!(call.contains("plugin://plugin.video.youtube/play/?video_id=dQw4w9WgXcQ"), "{call}");
+        assert_eq!(post(addr, TOKEN, "https://youtu.be/dQw4w9WgXcQ").await, 429);
+    }
+
+    #[tokio::test]
+    async fn kodi_down_is_502() {
+        let addr = daemon("127.0.0.1:1".into()).await;
+        assert_eq!(post(addr, TOKEN, "https://youtu.be/dQw4w9WgXcQ").await, 502);
+    }
+
+    #[test]
+    fn only_local_peers() {
+        for (ip, local) in [("192.168.1.20", true), ("10.0.0.1", true), ("127.0.0.1", true), ("8.8.8.8", false), ("100.64.0.1", false)] {
+            assert_eq!(is_local(ip.parse().unwrap()), local, "{ip}");
+        }
+    }
+}

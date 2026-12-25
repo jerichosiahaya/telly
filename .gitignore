@@ -1,0 +1,11 @@
+/target
+
+# Secrets and local config. Only deploy/telly.example.toml (placeholder) is tracked.
+telly.toml
+.env
+.env.*
+*.pem
+*.key
+*.token
+id_rsa*
+id_ed25519*

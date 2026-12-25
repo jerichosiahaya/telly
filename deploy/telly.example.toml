@@ -1,0 +1,4 @@
+# At least 32 characters. install.sh generates one on the box.
+token = "replace-me"
+# bind = "0.0.0.0:8765"
+# kodi = "127.0.0.1:9090"

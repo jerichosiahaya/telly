@@ -1,0 +1,13 @@
+[package]
+name = "telly"
+version = "0.1.0"
+edition = "2024"
+
+[dependencies]
+axum = "0.8.9"
+serde = { version = "1.0.230", features = ["derive"] }
+serde_json = "1.0.157"
+telly-kodi = { version = "0.1.0", path = "../kodi" }
+telly-resolver = { version = "0.1.0", path = "../resolver" }
+tokio = { version = "1.55.0", features = ["rt", "macros", "net", "io-util", "time", "signal"] }
+toml = "1.2.3"
