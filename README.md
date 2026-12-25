@@ -9,7 +9,7 @@ Share a YouTube link from your phone and the TV plays it. A small Rust daemon on
 Needs on the box: `plugin.video.youtube` set up, and Kodi's "allow remote control from applications
 on this system" (port 9090). Phone setup: [docs/http-shortcuts.md](docs/http-shortcuts.md).
 
-Web page: open `http://<box-ip>:8765/`, search YouTube and tap a result, or paste a link. No token, so **anyone on your
+Web page: open `http://<box-ip>:8765/`, chat with it, or search (the same box takes a pasted link), and use the remote buttons. No token, so **anyone on your
 home network can use it**. Requests from other websites are refused.
 Search uses the API key in the YouTube add-on's settings (read on the box, never sent to the browser).
 Each search costs quota from that key.

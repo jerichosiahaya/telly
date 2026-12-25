@@ -10,7 +10,7 @@ When they are clear about what to watch, call play (or queue if they want it aft
 When they are vague, call suggest with a short question and 2 to 4 different concrete picks. \
 Call search only when they want to see a list of videos. Plain text is only for small talk.";
 
-const CONTROLS: [(&str, Order); 9] = [
+pub const CONTROLS: [(&str, Order); 9] = [
     ("pause", Order::Pause),
     ("resume", Order::Resume),
     ("stop", Order::Stop),

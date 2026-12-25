@@ -87,6 +87,7 @@ fn router(config: Config) -> Router {
         .route("/web/send", post(web_send))
         .route("/web/search", post(web_search))
         .route("/web/say", post(web_say))
+        .route("/web/control", post(web_control))
         .route("/web/chat", post(web_chat).layer(DefaultBodyLimit::max(16 * 1024)))
         .layer(middleware::from_fn(lan_only))
         .layer(DefaultBodyLimit::max(4 * 1024))
@@ -384,6 +385,18 @@ async fn web_chat(State(app): State<Arc<App>>, headers: HeaderMap, body: String)
     Json(json!({"reply": lines.join("\n"), "picks": picks, "videos": videos, "calls": answer.calls})).into_response()
 }
 
+/// The page's remote buttons: the same orders the chat can give, without the relay.
+async fn web_control(State(app): State<Arc<App>>, headers: HeaderMap, body: String) -> (StatusCode, String) {
+    if let Err(refused) = from_page(&headers) {
+        return refused;
+    }
+    let body: serde_json::Value = serde_json::from_str(&body).unwrap_or_default();
+    match chat::CONTROLS.iter().find(|(name, _)| body["action"] == *name) {
+        Some((_, order)) => command(&app, *order).await,
+        None => (StatusCode::UNPROCESSABLE_ENTITY, "Unknown button\n".into()),
+    }
+}
+
 async fn command(app: &App, order: say::Order) -> (StatusCode, String) {
     match run(app, order).await {
         Ok(done) => {
@@ -623,7 +636,7 @@ mod tests {
         let (kodi, mut calls) = fake_kodi().await;
         let addr = daemon(kodi).await;
         let page = request(addr, "GET / HTTP/1.1\r\nHost: t", "").await;
-        assert!(page.starts_with("HTTP/1.1 200") && page.contains("Play on TV"), "{page}");
+        assert!(page.starts_with("HTTP/1.1 200") && page.contains("TV remote"), "{page}");
         let body = r#"{"text":"https://youtu.be/dQw4w9WgXcQ"}"#;
         let send = |host: &str, kind: &str| {
             format!("POST /web/send HTTP/1.1\r\nHost: {host}\r\nContent-Type: {kind}")
@@ -699,6 +712,24 @@ mod tests {
         for method in ["Player.GetActivePlayers", "Playlist.Clear", "Playlist.Add", "Player.Open"] {
             assert!(calls.recv().await.unwrap().contains(method), "{method}");
         }
+    }
+
+    #[tokio::test]
+    async fn remote_buttons_are_guarded_and_limited() {
+        let (kodi, mut calls) = fake_kodi().await;
+        let addr = daemon(kodi).await;
+        let head = |kind: &str| format!("POST /web/control HTTP/1.1\r\nHost: t\r\nContent-Type: {kind}");
+        let cross = request(addr, &head("text/plain"), r#"{"action":"mute"}"#).await;
+        assert!(cross.starts_with("HTTP/1.1 415"), "{cross}");
+        let unknown = request(addr, &head("application/json"), r#"{"action":"System.Shutdown"}"#).await;
+        assert!(unknown.starts_with("HTTP/1.1 422"), "{unknown}");
+        assert!(calls.try_recv().is_err());
+        for _ in 0..2 {
+            // No rate limit: volume gets tapped repeatedly.
+            let ok = request(addr, &head("application/json"), r#"{"action":"mute"}"#).await;
+            assert!(ok.starts_with("HTTP/1.1 200"), "{ok}");
+        }
+        assert!(calls.recv().await.unwrap().contains("Application.SetMute"));
     }
 
     #[test]

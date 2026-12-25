@@ -2,167 +2,237 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
+<meta name="color-scheme" content="light dark">
 <title>Telly</title>
 <style>
-  :root { color-scheme: light dark; }
-  body { font: 1.1rem system-ui, sans-serif; max-width: 30rem; margin: 3rem auto; padding: 0 1rem; }
-  input, button { font: inherit; box-sizing: border-box; width: 100%; padding: .7rem; margin-top: .5rem; }
-  form { margin-bottom: 1.5rem; }
-  ul { list-style: none; padding: 0; }
-  li button { display: flex; gap: .8rem; align-items: center; text-align: left; padding: .4rem; }
-  img { width: 8rem; aspect-ratio: 16 / 9; object-fit: cover; flex: none; }
-  small { display: block; opacity: .7; }
-  #log p { white-space: pre-line; margin: .5rem 0; padding: .5rem .8rem; border-radius: .8rem; background: #8882; width: fit-content; max-width: 90%; }
-  #log p.me { margin-left: auto; background: #3b82f633; }
-  #log ul { margin: 0; }
+  :root { --bg: #fff6e9; --card: #fff; --ink: #3b2f4a; --soft: #3b2f4a99; --line: #3b2f4a1f; --accent: #ff7a68; --mine: #ffe0da; }
+  @media (prefers-color-scheme: dark) { :root { --bg: #1c1822; --card: #2a2433; --ink: #f4eefb; --soft: #f4eefb99; --line: #f4eefb1f; --accent: #ff8a7a; --mine: #5a3440; } }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  [hidden] { display: none !important; }
+  html, body { height: 100%; }
+  body { font: 1rem/1.4 system-ui, sans-serif; background: var(--bg); color: var(--ink); height: 100dvh; max-width: 34rem; margin: 0 auto; display: flex; flex-direction: column; }
+  button, input { font: inherit; color: inherit; }
+  button { cursor: pointer; border: 0; background: none; min-height: 2.75rem; }
+  button:disabled { opacity: .4; cursor: default; }
+  :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+  header { display: flex; align-items: center; justify-content: space-between; padding: .6rem 1rem; }
+  h1 { font-size: 1.25rem; }
+  nav { display: flex; background: var(--line); border-radius: 2rem; padding: .2rem; }
+  nav button { padding: 0 1.1rem; border-radius: 2rem; min-height: 2.4rem; }
+  nav button[aria-pressed="true"] { background: var(--card); font-weight: 600; }
+  main { flex: 1; min-height: 0; display: flex; flex-direction: column; }
+  section { flex: 1; min-height: 0; display: flex; flex-direction: column; }
+  .scroll { flex: 1; overflow-y: auto; overscroll-behavior: contain; padding: .5rem 1rem; display: flex; flex-direction: column; gap: .6rem; }
+  .bubble { white-space: pre-line; overflow-wrap: anywhere; padding: .6rem .9rem; border-radius: 1.1rem; background: var(--card); max-width: 85%; align-self: flex-start; }
+  .bubble.me { align-self: flex-end; background: var(--mine); }
+  .empty { margin: auto; text-align: center; color: var(--soft); }
+  .chips { display: flex; flex-wrap: wrap; gap: .5rem; justify-content: flex-start; }
+  .empty .chips { justify-content: center; margin-top: 1rem; }
+  .chips button { border: 1.5px solid var(--accent); border-radius: 2rem; padding: .4rem 1rem; background: var(--card); color: var(--ink); text-align: left; }
+  .videos { display: flex; flex-direction: column; gap: .5rem; list-style: none; }
+  .videos button { display: flex; gap: .75rem; align-items: center; width: 100%; text-align: left; background: var(--card); border-radius: .9rem; padding: .4rem; }
+  .videos img { width: 7.5rem; height: 4.22rem; object-fit: cover; border-radius: .6rem; flex: none; background: var(--line); }
+  .videos b { font-weight: 500; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+  small { display: block; color: var(--soft); }
+  form { display: flex; gap: .5rem; padding: .5rem 1rem; }
+  input { flex: 1; min-width: 0; background: var(--card); border: 1px solid var(--line); border-radius: 2rem; padding: .7rem 1rem; }
+  form button { background: var(--accent); color: #fff; font-weight: 600; border-radius: 2rem; padding: 0 1.2rem; }
+  footer { border-top: 1px solid var(--line); padding: .25rem .5rem env(safe-area-inset-bottom); }
+  #remote { display: grid; grid-template-columns: repeat(6, 1fr); }
+  #remote button { display: grid; place-items: center; }
+  svg { width: 1.4rem; height: 1.4rem; fill: currentColor; }
+  #toast { min-height: 1.3rem; text-align: center; font-size: .85rem; color: var(--soft); padding: 0 1rem; }
+  .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
 </style>
 </head>
 <body>
-<h1>Telly</h1>
-<section aria-label="Chat">
-  <div id="log" role="log"></div>
-  <form id="chat">
-    <label for="message">Chat with Telly</label>
-    <input id="message" required maxlength="300" autocomplete="off" enterkeyhint="send" placeholder="lagi bosen, enaknya nonton apa?">
-    <button>Send</button>
-  </form>
-</section>
-<form id="say">
-  <label for="words">Say what you want (tap the mic on your keyboard)</label>
-  <input id="words" required maxlength="100" autocomplete="off" enterkeyhint="go" placeholder="puterin lagu santai buat hujan">
-  <button>Do it</button>
-</form>
-<form id="search">
-  <label for="query">Search YouTube</label>
-  <input id="query" type="search" required maxlength="100" autocomplete="off">
-  <button>Search</button>
-</form>
-<form id="form">
-  <label for="link">YouTube link</label>
-  <input id="link" required autocomplete="off" placeholder="https://youtu.be/...">
-  <button>Play on TV</button>
-</form>
-<p id="status" role="status"></p>
-<ul id="results" aria-label="Search results"></ul>
+<header>
+  <h1>Telly</h1>
+  <nav aria-label="Mode">
+    <button data-tab="chat" aria-pressed="true">Chat</button>
+    <button data-tab="search" aria-pressed="false">Search</button>
+  </nav>
+</header>
+<main>
+  <section id="tab-chat" aria-label="Chat">
+    <div class="scroll" id="log" role="log">
+      <div class="empty" id="hello">
+        <p>Mau nonton apa?</p>
+        <div class="chips" id="starters">
+          <button>Lagi bosen, enaknya nonton apa?</button>
+          <button>Puterin lagu santai buat hujan</button>
+          <button>Cariin resep nasi goreng</button>
+        </div>
+      </div>
+    </div>
+    <form id="chat">
+      <label class="sr" for="message">Message Telly</label>
+      <input id="message" maxlength="300" autocomplete="off" enterkeyhint="send" placeholder="Ketik atau pakai mic...">
+      <button>Send</button>
+    </form>
+  </section>
+  <section id="tab-search" aria-label="Search" hidden>
+    <div class="scroll"><p class="empty" id="note">Search YouTube, or paste a link to play it.</p><ul class="videos" id="results"></ul></div>
+    <form id="search">
+      <label class="sr" for="query">Search or paste a YouTube link</label>
+      <input id="query" maxlength="200" autocomplete="off" enterkeyhint="search" placeholder="Search or paste a link">
+      <button>Go</button>
+    </form>
+  </section>
+</main>
+<footer>
+  <p id="toast" role="status"></p>
+  <div id="remote" role="group" aria-label="TV remote">
+    <button data-do="previous" aria-label="Previous"><svg viewBox="0 0 24 24"><path d="M6 5h2v14H6zM20 5v14L9 12z"/></svg></button>
+    <button data-do="pause" aria-label="Pause"><svg viewBox="0 0 24 24"><path d="M7 5h4v14H7zM13 5h4v14h-4z"/></svg></button>
+    <button data-do="resume" aria-label="Play"><svg viewBox="0 0 24 24"><path d="M7 5l12 7-12 7z"/></svg></button>
+    <button data-do="next" aria-label="Next"><svg viewBox="0 0 24 24"><path d="M16 5h2v14h-2zM4 5l11 7-11 7z"/></svg></button>
+    <button data-do="volume_down" aria-label="Volume down"><svg viewBox="0 0 24 24"><path d="M3 9h4l5-4v14l-5-4H3zM15 11h7v2h-7z"/></svg></button>
+    <button data-do="volume_up" aria-label="Volume up"><svg viewBox="0 0 24 24"><path d="M3 9h4l5-4v14l-5-4H3zM15 11h2.5V8.5h2V11H22v2h-2.5v2.5h-2V13H15z"/></svg></button>
+  </div>
+</footer>
 <script>
-  const form = document.getElementById("form"), status = document.getElementById("status");
-  const post = (path, body) => fetch(path, {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify(body),
-  });
-  // The button stays disabled until the box has answered.
-  async function busy(button, message, work) {
-    button.disabled = true;
-    status.textContent = message;
-    status.scrollIntoView({ block: "nearest" });
+  const $ = (id) => document.getElementById(id);
+  const el = (tag, props = {}, ...children) => {
+    const node = Object.assign(document.createElement(tag), props);
+    node.append(...children);
+    return node;
+  };
+  // YouTube sends titles with HTML entities. DOMParser decodes them without running anything.
+  const decode = (text) => new DOMParser().parseFromString(text, "text/html").documentElement.textContent;
+
+  let toastTimer;
+  function toast(text) {
+    $("toast").textContent = decode(text);
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => ($("toast").textContent = ""), 6000);
+  }
+  async function post(path, body) {
+    const reply = await fetch(path, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
+    return { ok: reply.ok, text: (await reply.text()).trim() };
+  }
+  async function play(link) {
+    toast("Sending to TV...");
     try {
-      await work();
+      const reply = await post("/web/send", { text: link });
+      toast(reply.ok ? "Sent. It can take half a minute to start." : reply.text);
     } catch {
-      status.textContent = "Can't reach the box.";
+      toast("Can't reach the box.");
     }
-    button.disabled = false;
   }
-  const play = (button, text) => busy(button, "Sending...", async () => {
-    const reply = await post("/web/send", { text });
-    status.textContent = (await reply.text()).trim() +
-      (reply.ok ? ". It can take half a minute to start." : "");
-  });
-  form.addEventListener("submit", (event) => {
-    event.preventDefault();
-    play(form.querySelector("button"), document.getElementById("link").value);
-  });
-
-  const say = document.getElementById("say"), words = document.getElementById("words");
-  say.addEventListener("submit", (event) => {
-    event.preventDefault();
-    busy(say.querySelector("button"), "Working on it...", async () => {
-      const reply = await post("/web/say", { text: words.value });
-      status.textContent = decode((await reply.text()).trim());
-      if (reply.ok) words.value = "";
-    });
-  });
-
-  // The conversation lives in this tab only; reloading starts over.
-  const turns = [], log = document.getElementById("log");
-  const chat = document.getElementById("chat"), message = document.getElementById("message");
-  function bubble(text, me) {
-    const line = document.createElement("p");
-    line.textContent = decode(text);
-    if (me) line.className = "me";
-    log.append(line);
-    line.scrollIntoView({ block: "nearest" });
+  function videoRow({ id, title, channel }) {
+    const image = el("img", { src: `https://i.ytimg.com/vi/${encodeURIComponent(id)}/mqdefault.jpg`, alt: "", loading: "lazy" });
+    const label = el("span", {}, el("b", { textContent: decode(title) }), el("small", { textContent: decode(channel) }));
+    return el("li", {}, el("button", { type: "button", onclick: () => play(`https://youtu.be/${id}`) }, image, label));
   }
-  // One request at a time, so the history stays in order.
-  let waiting = false;
-  async function talk(said, body) {
-    if (waiting) return;
-    waiting = true;
-    bubble(said, true);
-    turns.push({ role: "user", text: said });
-    await busy(chat.querySelector("button"), "Thinking...", async () => {
-      const reply = await post("/web/chat", body());
-      const { reply: text = "", picks = [], videos = [], calls = [] } = await reply.json();
-      if (text) bubble(text);
-      if (picks.length || videos.length) {
-        const list = document.createElement("ul");
-        list.append(...picks.map(choice), ...videos.map(row));
-        log.append(list);
-        list.scrollIntoView({ block: "nearest" });
+
+  // Tabs
+  for (const tab of document.querySelectorAll("nav button")) {
+    tab.addEventListener("click", () => {
+      for (const other of document.querySelectorAll("nav button")) {
+        other.setAttribute("aria-pressed", other === tab);
+        $(`tab-${other.dataset.tab}`).hidden = other !== tab;
       }
-      turns.push({ role: "assistant", text, calls });
-      turns.splice(0, turns.length - 10);
-      status.textContent = "";
     });
-    waiting = false;
   }
-  function choice({ label, query }) {
-    const item = document.createElement("li"), button = document.createElement("button");
-    button.type = "button";
-    button.textContent = decode(label);
-    button.addEventListener("click", () => talk(button.textContent, () => ({ pick: query })));
-    item.append(button);
-    return item;
+
+  // Remote: straight to the player, no AI in the way.
+  for (const button of document.querySelectorAll("#remote button")) {
+    button.addEventListener("click", async () => {
+      try {
+        toast((await post("/web/control", { action: button.dataset.do })).text);
+      } catch {
+        toast("Can't reach the box.");
+      }
+    });
   }
-  chat.addEventListener("submit", (event) => {
+
+  // Chat. The conversation is kept for this tab, so a phone that reloads it loses nothing.
+  let history = [];
+  try { history = JSON.parse(sessionStorage.getItem("telly")) || []; } catch {}
+  const log = $("log"), message = $("message"), send = document.querySelector("#chat button");
+  const toEnd = () => (log.scrollTop = log.scrollHeight);
+  function show({ role, text, picks = [], videos = [] }) {
+    $("hello").hidden = true;
+    if (text) log.append(el("p", { className: role === "user" ? "bubble me" : "bubble", textContent: decode(text) }));
+    if (picks.length) {
+      log.append(el("div", { className: "chips" }, ...picks.map(({ label, query }) =>
+        el("button", { type: "button", textContent: decode(label), onclick: () => talk(decode(label), query) }))));
+    }
+    if (videos.length) log.append(el("ul", { className: "videos" }, ...videos.map(videoRow)));
+  }
+  function remember(entry) {
+    history = [...history, entry].slice(-20);
+    try { sessionStorage.setItem("telly", JSON.stringify(history)); } catch {}
+    show(entry);
+  }
+  // One request at a time, so the history stays in order. Typing stays possible meanwhile.
+  let waiting = false;
+  async function talk(said, pick) {
+    if (waiting) return;
+    waiting = send.disabled = true;
+    remember({ role: "user", text: said });
+    const asked = log.lastElementChild;
+    const thinking = el("p", { className: "bubble" });
+    const started = Date.now();
+    const tick = () => (thinking.textContent = `Lagi mikir... ${Math.round((Date.now() - started) / 1000)}s`);
+    tick();
+    const timer = setInterval(tick, 1000);
+    log.append(thinking);
+    toEnd();
+    let answer;
+    try {
+      const turns = history.slice(-10).map(({ role, text, calls }) => ({ role, text, calls }));
+      const reply = await post("/web/chat", pick ? { pick } : { messages: turns });
+      const { reply: text = "", picks, videos, calls } = JSON.parse(reply.text);
+      answer = { role: "assistant", text, picks, videos, calls };
+    } catch {
+      answer = { role: "assistant", text: "Can't reach the box. Try again." };
+    }
+    clearInterval(timer);
+    thinking.remove();
+    remember(answer);
+    // Put the question at the top, so a long answer is read from its start.
+    asked.scrollIntoView({ block: "start" });
+    waiting = send.disabled = false;
+  }
+  history.forEach(show);
+  toEnd();
+  $("chat").addEventListener("submit", (event) => {
     event.preventDefault();
     const said = message.value.trim();
     if (!said || waiting) return;
     message.value = "";
-    talk(said, () => ({ messages: turns }));
+    talk(said);
   });
+  for (const starter of $("starters").children) starter.addEventListener("click", () => talk(starter.textContent));
 
-  // YouTube sends titles with HTML entities. DOMParser decodes them without running anything.
-  const decode = (text) => new DOMParser().parseFromString(text, "text/html").documentElement.textContent;
-  function row({ id, title, channel }) {
-    const item = document.createElement("li"), button = document.createElement("button");
-    const image = document.createElement("img"), label = document.createElement("span");
-    const by = document.createElement("small");
-    button.type = "button";
-    image.src = `https://i.ytimg.com/vi/${encodeURIComponent(id)}/mqdefault.jpg`;
-    image.alt = "";
-    by.textContent = decode(channel);
-    label.append(decode(title), by);
-    button.append(image, label);
-    button.addEventListener("click", () => play(button, `https://youtu.be/${id}`));
-    item.append(button);
-    return item;
-  }
-  const search = document.getElementById("search"), list = document.getElementById("results");
-  search.addEventListener("submit", (event) => {
+  // Search, which also takes a pasted link.
+  const query = $("query"), note = $("note"), results = $("results"), go = document.querySelector("#search button");
+  $("search").addEventListener("submit", async (event) => {
     event.preventDefault();
-    busy(search.querySelector("button"), "Searching...", async () => {
-      list.replaceChildren();
-      const reply = await post("/web/search", { q: document.getElementById("query").value });
-      if (!reply.ok) {
-        status.textContent = (await reply.text()).trim();
-        return;
-      }
-      const found = await reply.json();
-      list.append(...found.map(row));
-      status.textContent = found.length ? "Tap a video to play it." : "Nothing found.";
-    });
+    const q = query.value.trim();
+    if (!q || go.disabled) return;
+    query.blur();
+    if (/https?:\/\/\S*youtu/i.test(q)) {
+      query.value = "";
+      return play(q);
+    }
+    go.disabled = true;
+    results.replaceChildren();
+    note.hidden = false;
+    note.textContent = "Searching...";
+    try {
+      const reply = await post("/web/search", { q });
+      const found = reply.ok ? JSON.parse(reply.text) : [];
+      results.append(...found.map(videoRow));
+      note.textContent = reply.ok ? "Nothing found." : reply.text;
+      note.hidden = found.length > 0;
+    } catch {
+      note.textContent = "Can't reach the box.";
+    }
+    go.disabled = false;
   });
 </script>
 </body>
