@@ -8,35 +8,86 @@
   :root { color-scheme: light dark; }
   body { font: 1.1rem system-ui, sans-serif; max-width: 30rem; margin: 3rem auto; padding: 0 1rem; }
   input, button { font: inherit; box-sizing: border-box; width: 100%; padding: .7rem; margin-top: .5rem; }
+  form { margin-bottom: 1.5rem; }
+  ul { list-style: none; padding: 0; }
+  li button { display: flex; gap: .8rem; align-items: center; text-align: left; padding: .4rem; }
+  img { width: 8rem; aspect-ratio: 16 / 9; object-fit: cover; flex: none; }
+  small { display: block; opacity: .7; }
 </style>
 </head>
 <body>
 <h1>Telly</h1>
+<form id="search">
+  <label for="query">Search YouTube</label>
+  <input id="query" type="search" required maxlength="100" autocomplete="off">
+  <button>Search</button>
+</form>
 <form id="form">
   <label for="link">YouTube link</label>
   <input id="link" required autocomplete="off" placeholder="https://youtu.be/...">
   <button>Play on TV</button>
 </form>
 <p id="status" role="status"></p>
+<ul id="results" aria-label="Search results"></ul>
 <script>
   const form = document.getElementById("form"), status = document.getElementById("status");
-  form.addEventListener("submit", async (event) => {
-    event.preventDefault();
-    const button = form.querySelector("button");
+  const post = (path, body) => fetch(path, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(body),
+  });
+  // The button stays disabled until the box has answered.
+  async function busy(button, message, work) {
     button.disabled = true;
-    status.textContent = "Sending...";
+    status.textContent = message;
+    status.scrollIntoView({ block: "nearest" });
     try {
-      const reply = await fetch("/web/send", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ text: document.getElementById("link").value }),
-      });
-      status.textContent = (await reply.text()).trim() +
-        (reply.ok ? ". It can take half a minute to start." : "");
+      await work();
     } catch {
       status.textContent = "Can't reach the box.";
     }
     button.disabled = false;
+  }
+  const play = (button, text) => busy(button, "Sending...", async () => {
+    const reply = await post("/web/send", { text });
+    status.textContent = (await reply.text()).trim() +
+      (reply.ok ? ". It can take half a minute to start." : "");
+  });
+  form.addEventListener("submit", (event) => {
+    event.preventDefault();
+    play(form.querySelector("button"), document.getElementById("link").value);
+  });
+
+  // YouTube sends titles with HTML entities. DOMParser decodes them without running anything.
+  const decode = (text) => new DOMParser().parseFromString(text, "text/html").documentElement.textContent;
+  function row({ id, title, channel }) {
+    const item = document.createElement("li"), button = document.createElement("button");
+    const image = document.createElement("img"), label = document.createElement("span");
+    const by = document.createElement("small");
+    button.type = "button";
+    image.src = `https://i.ytimg.com/vi/${encodeURIComponent(id)}/mqdefault.jpg`;
+    image.alt = "";
+    by.textContent = decode(channel);
+    label.append(decode(title), by);
+    button.append(image, label);
+    button.addEventListener("click", () => play(button, `https://youtu.be/${id}`));
+    item.append(button);
+    return item;
+  }
+  const search = document.getElementById("search"), list = document.getElementById("results");
+  search.addEventListener("submit", (event) => {
+    event.preventDefault();
+    busy(search.querySelector("button"), "Searching...", async () => {
+      list.replaceChildren();
+      const reply = await post("/web/search", { q: document.getElementById("query").value });
+      if (!reply.ok) {
+        status.textContent = (await reply.text()).trim();
+        return;
+      }
+      const found = await reply.json();
+      list.append(...found.map(row));
+      status.textContent = found.length ? "Tap a video to play it." : "Nothing found.";
+    });
   });
 </script>
 </body>

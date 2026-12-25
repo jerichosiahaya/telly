@@ -1,3 +1,5 @@
+mod search;
+
 use axum::{
     extract::{ConnectInfo, DefaultBodyLimit, Request, State},
     http::{
@@ -7,7 +9,7 @@ use axum::{
     middleware::{self, Next},
     response::{Html, IntoResponse, Response},
     routing::{get, post},
-    Router,
+    Json, Router,
 };
 use serde::Deserialize;
 use std::{
@@ -24,6 +26,12 @@ struct Config {
     bind: SocketAddr,
     #[serde(default = "default_kodi")]
     kodi: String,
+    #[serde(default = "default_youtube_settings")]
+    youtube_settings: String,
+}
+
+fn default_youtube_settings() -> String {
+    "/storage/.kodi/userdata/addon_data/plugin.video.youtube/settings.xml".into()
 }
 
 fn default_bind() -> SocketAddr {
@@ -37,18 +45,20 @@ fn default_kodi() -> String {
 struct App {
     config: Config,
     last_send: Mutex<Option<Instant>>,
+    last_search: Mutex<Option<Instant>>,
 }
 
 const SEND_GAP: Duration = Duration::from_secs(1);
 
 fn router(config: Config) -> Router {
-    let app = Arc::new(App { config, last_send: Mutex::new(None) });
+    let app = Arc::new(App { config, last_send: Mutex::new(None), last_search: Mutex::new(None) });
     Router::new()
         .route("/api/send", post(send))
         .route_layer(middleware::from_fn_with_state(app.clone(), auth))
         .route("/healthz", get(healthz))
         .route("/", get(|| async { Html(include_str!("../../../web/index.html")) }))
         .route("/web/send", post(web_send))
+        .route("/web/search", post(web_search))
         .layer(middleware::from_fn(lan_only))
         .layer(DefaultBodyLimit::max(4 * 1024))
         .with_state(app)
@@ -84,6 +94,15 @@ async fn auth(State(app): State<Arc<App>>, request: Request, next: Next) -> Resp
     next.run(request).await
 }
 
+fn too_soon(last: &Mutex<Option<Instant>>) -> bool {
+    let mut last = last.lock().unwrap();
+    if last.is_some_and(|at| at.elapsed() < SEND_GAP) {
+        return true;
+    }
+    *last = Some(Instant::now());
+    false
+}
+
 /// Accepts `{"text": "..."}` (or "url"), or the shared text as the whole body,
 /// so the phone never has to JSON-escape what it was given.
 fn shared_text(body: &str) -> String {
@@ -96,12 +115,8 @@ async fn send(State(app): State<Arc<App>>, body: String) -> (StatusCode, String)
     let Some(id) = telly_resolver::resolve(&shared_text(&body)) else {
         return (StatusCode::UNPROCESSABLE_ENTITY, "No YouTube video link found\n".into());
     };
-    {
-        let mut last = app.last_send.lock().unwrap();
-        if last.is_some_and(|at| at.elapsed() < SEND_GAP) {
-            return (StatusCode::TOO_MANY_REQUESTS, "Too fast, try again\n".into());
-        }
-        *last = Some(Instant::now());
+    if too_soon(&app.last_send) {
+        return (StatusCode::TOO_MANY_REQUESTS, "Too fast, try again\n".into());
     }
     match telly_kodi::play_youtube(&app.config.kodi, &id).await {
         Ok(()) => {
@@ -124,18 +139,51 @@ fn is_home_host(host: &str) -> bool {
     !name.is_empty() && (!name.contains('.') || name.ends_with(".local"))
 }
 
-/// The page's send, without a token. Without these two checks any website opened at
-/// home could drive the TV: a JSON content type forces a CORS preflight, which is never
+/// Guards the token-free page endpoints. Without these two checks any website opened at
+/// home could drive the TV or spend the API quota: a JSON content type forces a CORS preflight, which is never
 /// granted, and the Host check stops a public domain re-pointed at the box.
-async fn web_send(State(app): State<Arc<App>>, headers: HeaderMap, body: String) -> (StatusCode, String) {
+fn from_page(headers: &HeaderMap) -> Result<(), (StatusCode, String)> {
     let header = |name| headers.get(name).and_then(|v| v.to_str().ok()).unwrap_or_default();
     if !is_home_host(header(HOST)) {
-        return (StatusCode::FORBIDDEN, "Open this page by the box's IP address\n".into());
+        return Err((StatusCode::FORBIDDEN, "Open this page by the box's IP address\n".into()));
     }
     if header(CONTENT_TYPE) != "application/json" {
-        return (StatusCode::UNSUPPORTED_MEDIA_TYPE, "Expected application/json\n".into());
+        return Err((StatusCode::UNSUPPORTED_MEDIA_TYPE, "Expected application/json\n".into()));
     }
-    send(State(app), body).await
+    Ok(())
+}
+
+async fn web_send(State(app): State<Arc<App>>, headers: HeaderMap, body: String) -> (StatusCode, String) {
+    match from_page(&headers) {
+        Ok(()) => send(State(app), body).await,
+        Err(refused) => refused,
+    }
+}
+
+async fn web_search(State(app): State<Arc<App>>, headers: HeaderMap, body: String) -> Response {
+    if let Err(refused) = from_page(&headers) {
+        return refused.into_response();
+    }
+    let body: serde_json::Value = serde_json::from_str(&body).unwrap_or_default();
+    let query = body["q"].as_str().unwrap_or_default().trim();
+    if query.is_empty() || query.len() > 200 {
+        return (StatusCode::UNPROCESSABLE_ENTITY, "Type something shorter to search\n").into_response();
+    }
+    // Read on every search, so a key changed in the add-on applies at once.
+    let settings = std::fs::read_to_string(&app.config.youtube_settings).unwrap_or_default();
+    let Some(key) = search::api_key(&settings) else {
+        return (StatusCode::SERVICE_UNAVAILABLE, "No API key in the YouTube add-on\n").into_response();
+    };
+    if too_soon(&app.last_search) {
+        return (StatusCode::TOO_MANY_REQUESTS, "Too fast, try again\n").into_response();
+    }
+    match search::search(key, query).await {
+        Ok(results) => Json(results).into_response(),
+        Err(e) => {
+            eprintln!("search failed: {e}");
+            (StatusCode::BAD_GATEWAY, "YouTube search failed\n").into_response()
+        }
+    }
 }
 
 async fn healthz(State(app): State<Arc<App>>) -> (StatusCode, &'static str) {
@@ -204,7 +252,7 @@ mod tests {
     }
 
     async fn daemon(kodi: String) -> SocketAddr {
-        let config = Config { token: TOKEN.into(), bind: default_bind(), kodi };
+        let config = Config { token: TOKEN.into(), bind: default_bind(), kodi, youtube_settings: "/nonexistent".into() };
         let listener = TcpListener::bind("127.0.0.1:0").await.unwrap();
         let addr = listener.local_addr().unwrap();
         let service = router(config).into_make_service_with_connect_info::<SocketAddr>();
@@ -272,6 +320,24 @@ mod tests {
         let ok = request(addr, &send("192.168.1.2:8765", "application/json"), body).await;
         assert!(ok.starts_with("HTTP/1.1 200"), "{ok}");
         assert!(calls.recv().await.unwrap().contains("video_id=dQw4w9WgXcQ"));
+    }
+
+    #[tokio::test]
+    async fn search_is_guarded_and_needs_a_key() {
+        let addr = daemon("127.0.0.1:1".into()).await;
+        let search = |host: &str, kind: &str| {
+            format!("POST /web/search HTTP/1.1\r\nHost: {host}\r\nContent-Type: {kind}")
+        };
+        let body = r#"{"q":"sintel"}"#;
+        for (host, kind, text, status) in [
+            ("t", "text/plain", body, "415"),
+            ("evil.example.com", "application/json", body, "403"),
+            ("t", "application/json", r#"{"q":"  "}"#, "422"),
+            ("t", "application/json", body, "503"),
+        ] {
+            let reply = request(addr, &search(host, kind), text).await;
+            assert!(reply.starts_with(&format!("HTTP/1.1 {status}")), "{reply}");
+        }
     }
 
     #[test]

@@ -575,6 +575,7 @@ dependencies = [
  "telly-resolver",
  "tokio",
  "toml",
+ "url",
 ]
 
 [[package]]
