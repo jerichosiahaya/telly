@@ -1,29 +1,94 @@
-# Telly
+<p align="center">
+  <img src="web/icon.svg" alt="Telly, a smiling little TV" width="160">
+</p>
 
-Share a YouTube link from your phone and the TV plays it. A small Rust daemon on a LibreELEC box
-(aarch64) takes the link over the LAN and tells Kodi to play it through the YouTube add-on.
+<h1 align="center">Telly</h1>
 
-    cargo test
-    deploy/install.sh root@<box-ip>        # build, copy, enable, health check
+<p align="center"><b>Put it on the TV, from your own phone.</b><br>
+A tiny, friendly remote for a cheap TV box running LibreELEC.</p>
 
-Needs on the box: `plugin.video.youtube` set up, and Kodi's "allow remote control from applications
-on this system" (port 9090). Phone setup: [docs/http-shortcuts.md](docs/http-shortcuts.md).
+---
 
-Web page: open `http://<box-ip>:8765/`, chat with it, or search (the same box takes a pasted link), and use the remote buttons. No token, so **anyone on your
-home network can use it**. Requests from other websites are refused.
-Search uses the API key in the YouTube add-on's settings (read on the box, never sent to the browser).
-Each search costs quota from that key.
+## Why I made this
 
-Say what you want: type or dictate a sentence ("puterin lagu santai buat hujan", "pause"). With `relay_key`
-set in `telly.toml`, the sentence (and nothing else) goes to `relay_url`, which answers with a search query or a
-command; restart Telly after editing. Without a key the sentence is searched as it is. The relay's operator can
-read what you say.
+I had a cheap little TV box and a simple wish: put Linux on it and send videos to it.
 
-Chat: the same relay and model, with tools for play, queue, search, suggestions and the player controls.
-Sent to the relay: the chat messages and the assistant's own earlier tool calls (the last 10 turns).
+It was not simple. There was a USB stick to flash and a toothpick to poke into a hole. A graphics driver
+crashed until I picked a different device tree. YouTube wanted its own API keys, then dubbed videos into
+English, then froze halfway with a 403. And after all that, picking a video still meant typing with a TV remote,
+one letter... at... a... time.
 
-API: `POST /api/send` with `Authorization: Bearer <token>`, body `{"text": "..."}` or the shared text itself.
-`GET /healthz` and the web page need no token. Port 8765, LAN addresses only. Plain HTTP, so the token is visible to
-anyone who can sniff your network.
+All I wanted was to sit on the sofa, pull out my phone and say *"play something relaxing for the rain"*.
 
-Undo on the box: `systemctl disable --now telly; rm -r /storage/telly /storage/.config/telly.toml /storage/.config/system.d/telly.service`
+So I made Telly: one small program that lives on the box and gives everyone at home a cute web page.
+No app to install, no account to make. Open it, tap, watch.
+
+If you have ever lost a whole evening to "it should only take five minutes", this one's for you. 📺
+
+## What it can do
+
+- **💬 Chat.** Tell it what you're in the mood for, in Indonesian or whatever you speak. Vague? It suggests
+  a few picks. Clear? It plays, queues, pauses or skips. Your phone keyboard's mic works too.
+  *(Needs an AI relay key, see below.)*
+- **🔍 Search.** Search YouTube with thumbnails and tap to play. The same box takes a pasted link.
+- **⏯️ Remote row.** Previous, pause, play, next and volume, always at the bottom. No AI, no waiting.
+- **📲 Share from your phone.** Send a link from the YouTube app's Share menu with HTTP Shortcuts.
+  [Setup steps](docs/http-shortcuts.md).
+
+It's written in Rust, the whole program is under 2 MB, and the page is plain HTML with no frameworks.
+
+## What you need
+
+- An **aarch64 box running LibreELEC**, with SSH on. I use an Amlogic S905L with about 800 MB of RAM.
+- The **YouTube add-on** (`plugin.video.youtube`) set up with [your own API key](https://github.com/anxdpanic/plugin.video.youtube/issues/1095).
+- Kodi's **"allow remote control from applications on this system"** turned on.
+- A computer with **Rust**, to build and install it once. After that the computer can stay off.
+
+## Install
+
+```sh
+rustup target add aarch64-unknown-linux-musl
+deploy/install.sh root@<box-ip>    # build, copy, start, health check
+```
+
+Then open `http://<box-ip>:8765/` on any phone on your Wi-Fi. A video can take half a minute to start on a
+slow box, so give it a moment.
+
+**Tip:** reserve the box's IP in your router, then print it as a QR code and stick it by the TV for guests.
+
+## Turn on the chat (optional)
+
+Telly talks to any OpenAI-compatible endpoint that supports tool calls. Set `relay_url`, `relay_key` and, if
+needed, `relay_model` in `/storage/.config/telly.toml` on the box
+([example](deploy/telly.example.toml)), then run `systemctl restart telly`.
+
+Without a key, search, the remote and link sharing still work.
+
+## Good to know
+
+- **It's for your home network.** The web page needs no password, so **anyone on your Wi-Fi can use it**.
+  Outside addresses and requests from other websites are refused. It's plain HTTP, so don't expose it to the internet.
+- **What the AI sees:** your chat messages and its own earlier choices, and nothing else from the box. Whoever runs
+  the relay can read them, so don't type secrets.
+- **Search uses your YouTube API quota,** which the add-on shares.
+- **YouTube only for now:** single videos, no playlist or direct video links.
+
+## For developers
+
+```sh
+cargo test
+```
+
+`POST /api/send` takes `Authorization: Bearer <token>` and either `{"text": "..."}` or the shared text itself.
+The token is generated on the box, in `/storage/.config/telly.toml`. `GET /healthz` needs no token.
+
+To remove Telly from the box:
+
+```sh
+systemctl disable --now telly
+rm -r /storage/telly /storage/.config/telly.toml /storage/.config/system.d/telly.service
+```
+
+## License
+
+[MIT](LICENSE). Borrow it, tweak it, give your own TV a face.
