@@ -1,3 +1,4 @@
+mod chat;
 mod say;
 mod search;
 
@@ -86,6 +87,7 @@ fn router(config: Config) -> Router {
         .route("/web/send", post(web_send))
         .route("/web/search", post(web_search))
         .route("/web/say", post(web_say))
+        .route("/web/chat", post(web_chat).layer(DefaultBodyLimit::max(16 * 1024)))
         .layer(middleware::from_fn(lan_only))
         .layer(DefaultBodyLimit::max(4 * 1024))
         .with_state(app)
@@ -198,6 +200,9 @@ async fn web_search(State(app): State<Arc<App>>, headers: HeaderMap, body: Strin
     if query.is_empty() || query.len() > 200 {
         return (StatusCode::UNPROCESSABLE_ENTITY, "Type something shorter to search\n").into_response();
     }
+    if too_soon(&app.last_search) {
+        return (StatusCode::TOO_MANY_REQUESTS, "Too fast, try again\n").into_response();
+    }
     match youtube(&app, query).await {
         Ok(results) => Json(results).into_response(),
         Err(failed) => failed.into_response(),
@@ -210,9 +215,6 @@ async fn youtube(app: &App, query: &str) -> Result<Vec<serde_json::Value>, (Stat
     let Some(key) = search::api_key(&settings) else {
         return Err((StatusCode::SERVICE_UNAVAILABLE, "No API key in the YouTube add-on\n".into()));
     };
-    if too_soon(&app.last_search) {
-        return Err((StatusCode::TOO_MANY_REQUESTS, "Too fast, try again\n".into()));
-    }
     search::search(key, query).await.map_err(|e| {
         eprintln!("search failed: {e}");
         (StatusCode::BAD_GATEWAY, "YouTube search failed\n".into())
@@ -254,27 +256,132 @@ fn kodi_down(e: std::io::Error) -> (StatusCode, String) {
     (StatusCode::BAD_GATEWAY, "Kodi is not responding\n".into())
 }
 
-async fn play_top(app: &App, query: &str) -> (StatusCode, String) {
-    let results = match youtube(app, query).await {
-        Ok(results) => results,
-        Err(failed) => return failed,
-    };
+/// The result ids for a query, best first, and the first one's title.
+async fn hits(app: &App, query: &str) -> Result<(Vec<String>, String), (StatusCode, String)> {
+    let results = youtube(app, query).await?;
     // Each id goes through the resolver, like a pasted link.
     let ids: Vec<String> = results
         .iter()
         .filter_map(|r| telly_resolver::resolve(&format!("https://youtu.be/{}", r["id"].as_str()?)))
         .collect();
     let Some(first) = ids.first() else {
-        return (StatusCode::NOT_FOUND, "Nothing found\n".into());
+        return Err((StatusCode::NOT_FOUND, "Nothing found\n".into()));
     };
+    let title = results.iter().find(|r| r["id"] == first.as_str()).and_then(|r| r["title"].as_str());
+    let title = title.unwrap_or(query).to_string();
+    Ok((ids, title))
+}
+
+async fn play_top(app: &App, query: &str) -> (StatusCode, String) {
+    let (ids, title) = match hits(app, query).await {
+        Ok(found) => found,
+        Err(failed) => return failed,
+    };
+    let first = &ids[0];
     if let Err(e) = telly_kodi::play_youtube(&app.config.kodi, first).await {
         return kodi_down(e);
     }
     println!("play {first}");
-    let title = results.iter().find(|r| r["id"] == first.as_str()).and_then(|r| r["title"].as_str());
-    let reply = format!("Playing: {}\n", title.unwrap_or(query));
+    let reply = format!("Playing: {title}\n");
     *app.queue.lock().unwrap() = (ids, 0);
     (StatusCode::OK, reply)
+}
+
+/// Adds to Kodi's video playlist, which whatever Telly or the add-on plays is already in.
+async fn enqueue(kodi: &str, id: &str) -> std::io::Result<()> {
+    let item = json!({"file": telly_kodi::youtube_path(id)});
+    let players = telly_kodi::call(kodi, "Player.GetActivePlayers", json!({})).await?;
+    let idle = players[0]["playerid"].is_null();
+    if idle {
+        telly_kodi::call(kodi, "Playlist.Clear", json!({"playlistid": 1})).await?;
+    }
+    telly_kodi::call(kodi, "Playlist.Add", json!({"playlistid": 1, "item": item})).await?;
+    if idle {
+        telly_kodi::call(kodi, "Player.Open", json!({"item": {"playlistid": 1, "position": 0}})).await?;
+    }
+    Ok(())
+}
+
+/// Moves within Kodi's playlist if something was queued that way. False if there is nowhere to go.
+async fn step_playlist(kodi: &str, order: say::Order) -> std::io::Result<bool> {
+    let players = telly_kodi::call(kodi, "Player.GetActivePlayers", json!({})).await?;
+    let Some(player) = players[0]["playerid"].as_i64() else {
+        return Ok(false);
+    };
+    let now = telly_kodi::call(kodi, "Player.GetProperties", json!({"playerid": player, "properties": ["playlistid", "position"]})).await?;
+    let (Some(list), Some(position)) = (now["playlistid"].as_i64(), now["position"].as_i64()) else {
+        return Ok(false);
+    };
+    let size = telly_kodi::call(kodi, "Playlist.GetProperties", json!({"playlistid": list, "properties": ["size"]})).await?;
+    let next = order == say::Order::Next;
+    let there = if next { position + 1 < size["size"].as_i64().unwrap_or(0) } else { position > 0 };
+    if position < 0 || !there {
+        return Ok(false);
+    }
+    let to = if next { "next" } else { "previous" };
+    telly_kodi::call(kodi, "Player.GoTo", json!({"playerid": player, "to": to})).await?;
+    Ok(true)
+}
+
+async fn web_chat(State(app): State<Arc<App>>, headers: HeaderMap, body: String) -> Response {
+    let refuse = |status: StatusCode, why: &str| (status, Json(json!({"reply": why}))).into_response();
+    if let Err((status, why)) = from_page(&headers) {
+        return refuse(status, why.trim());
+    }
+    let body: serde_json::Value = serde_json::from_str(&body).unwrap_or_default();
+    if too_soon(&app.last_say) {
+        return refuse(StatusCode::TOO_MANY_REQUESTS, "Too fast, try again");
+    }
+    // A tapped suggestion: no need to ask the model again.
+    if let Some(query) = body["pick"].as_str().map(str::trim).filter(|q| !q.is_empty() && q.len() <= 400) {
+        let (status, reply) = play_top(&app, query).await;
+        return (status, Json(json!({"reply": reply.trim()}))).into_response();
+    }
+    let turns: Vec<chat::Turn> = serde_json::from_value(body["messages"].clone()).unwrap_or_default();
+    if turns.is_empty() {
+        return refuse(StatusCode::UNPROCESSABLE_ENTITY, "Say something");
+    }
+    let config = &app.config;
+    if config.relay_key.is_empty() {
+        return refuse(StatusCode::SERVICE_UNAVAILABLE, "Chat needs relay_key in telly.toml. Search still works.");
+    }
+    let answer = match chat::ask(&config.relay_url, &config.relay_key, &config.relay_model, &turns).await {
+        Ok(answer) => answer,
+        Err(e) => {
+            eprintln!("relay failed: {e}");
+            return refuse(StatusCode::BAD_GATEWAY, "The assistant didn't answer. Try again.");
+        }
+    };
+    let (mut lines, mut picks, mut videos) = (Vec::new(), Vec::new(), Vec::new());
+    if !answer.text.is_empty() {
+        lines.push(answer.text);
+    }
+    for action in answer.actions {
+        match action {
+            chat::Action::Play(query) => lines.push(play_top(&app, &query).await.1),
+            chat::Action::Queue(query) => lines.push(match hits(&app, &query).await {
+                Ok((ids, title)) => match enqueue(&config.kodi, &ids[0]).await {
+                    Ok(()) => {
+                        println!("queue {}", ids[0]);
+                        format!("Queued: {title}")
+                    }
+                    Err(e) => kodi_down(e).1,
+                },
+                Err(failed) => failed.1,
+            }),
+            chat::Action::Search(query) => match youtube(&app, &query).await {
+                Ok(found) => videos.extend(found.into_iter().take(6)),
+                Err(failed) => lines.push(failed.1),
+            },
+            chat::Action::Suggest(question, found) => {
+                lines.push(question);
+                picks.extend(found.into_iter().map(|p| json!({"label": p.label, "query": p.query})));
+            }
+            chat::Action::Control(order) => lines.push(command(&app, order).await.1),
+        }
+    }
+    let lines: Vec<&str> = lines.iter().map(|l| l.trim()).filter(|l| !l.is_empty()).collect();
+    Json(json!({"reply": lines.join("\n"), "picks": picks, "videos": videos, "calls": answer.calls})).into_response()
 }
 
 async fn command(app: &App, order: say::Order) -> (StatusCode, String) {
@@ -304,6 +411,9 @@ async fn run(app: &App, order: say::Order) -> std::io::Result<&'static str> {
             Ok(if order == Mute { "Muted" } else { "Sound on" })
         }
         Next | Previous => {
+            if step_playlist(kodi, order).await? {
+                return Ok(if order == Next { "Next video" } else { "Previous video" });
+            }
             let found = {
                 let mut queue = app.queue.lock().unwrap();
                 let to = if order == Next { queue.1.checked_add(1) } else { queue.1.checked_sub(1) };
@@ -406,14 +516,19 @@ mod tests {
     async fn fake_relay(content: &str) -> (String, mpsc::UnboundedReceiver<String>) {
         let listener = TcpListener::bind("127.0.0.1:0").await.unwrap();
         let url = format!("http://{}/v1", listener.local_addr().unwrap());
-        let reply = json!({"choices": [{"message": {"content": content}}]}).to_string();
+        fake_relay_message(json!({"content": content}), listener, url).await
+    }
+
+    async fn fake_relay_message(message: serde_json::Value, listener: TcpListener, url: String) -> (String, mpsc::UnboundedReceiver<String>) {
+        let reply = json!({"choices": [{"message": message}]}).to_string();
         let (tx, rx) = mpsc::unbounded_channel();
         tokio::spawn(async move {
             loop {
                 let (mut stream, _) = listener.accept().await.unwrap();
                 let mut seen = String::new();
                 let mut buf = [0; 4096];
-                while !seen.contains("max_tokens") {
+                // The body is one JSON object, so it ends with the closing brace.
+                while !(seen.contains("max_tokens") && seen.ends_with('}')) {
                     let n = stream.read(&mut buf).await.unwrap();
                     if n == 0 {
                         break;
@@ -539,6 +654,50 @@ mod tests {
         ] {
             let reply = request(addr, &search(host, kind), text).await;
             assert!(reply.starts_with(&format!("HTTP/1.1 {status}")), "{reply}");
+        }
+    }
+
+    async fn relay_calling(name: &str, arguments: &str) -> (String, mpsc::UnboundedReceiver<String>) {
+        let listener = TcpListener::bind("127.0.0.1:0").await.unwrap();
+        let url = format!("http://{}/v1", listener.local_addr().unwrap());
+        let call = json!({"function": {"name": name, "arguments": arguments}});
+        fake_relay_message(json!({"content": null, "tool_calls": [call]}), listener, url).await
+    }
+
+    const CHAT: &str = "POST /web/chat HTTP/1.1\r\nHost: t\r\nContent-Type: application/json";
+
+    #[tokio::test]
+    async fn chat_runs_the_tool_the_model_calls() {
+        let (kodi, mut calls) = fake_kodi().await;
+        let (relay, mut asked) = relay_calling("mute", "{}").await;
+        let addr = daemon_with_relay(kodi, &relay, "relay-test-key").await;
+        // Longer than the limit of the other routes.
+        let old = json!({"role": "user", "text": "lama ".repeat(1200)});
+        let body = json!({"messages": [old, {"role": "user", "text": "diam dong"}]}).to_string();
+        let reply = request(addr, CHAT, &body).await;
+        assert!(reply.starts_with("HTTP/1.1 200") && reply.contains("Muted") && reply.contains("\"mute\""), "{reply}");
+        assert!(calls.recv().await.unwrap().contains("Application.SetMute"));
+        let asked = asked.recv().await.unwrap();
+        assert!(asked.contains("diam dong") && asked.contains("\"tools\""), "{asked}");
+        assert!(!asked.contains(TOKEN));
+    }
+
+    #[tokio::test]
+    async fn chat_suggestions_reach_the_page_and_leave_the_tv_alone() {
+        let (kodi, mut calls) = fake_kodi().await;
+        let (relay, _asked) = relay_calling("suggest", r#"{"question":"Jazz atau lofi?","picks":[{"label":"Jazz","query":"jazz"}]}"#).await;
+        let addr = daemon_with_relay(kodi, &relay, "relay-test-key").await;
+        let reply = request(addr, CHAT, r#"{"messages":[{"role":"user","text":"bosen"}]}"#).await;
+        assert!(reply.contains("Jazz atau lofi?") && reply.contains(r#""label":"Jazz""#), "{reply}");
+        assert!(calls.try_recv().is_err());
+    }
+
+    #[tokio::test]
+    async fn queueing_on_an_idle_tv_starts_the_playlist() {
+        let (kodi, mut calls) = fake_kodi().await;
+        enqueue(&kodi, "dQw4w9WgXcQ").await.unwrap();
+        for method in ["Player.GetActivePlayers", "Playlist.Clear", "Playlist.Add", "Player.Open"] {
+            assert!(calls.recv().await.unwrap().contains(method), "{method}");
         }
     }
 

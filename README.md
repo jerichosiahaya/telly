@@ -19,6 +19,9 @@ set in `telly.toml`, the sentence (and nothing else) goes to `relay_url`, which 
 command; restart Telly after editing. Without a key the sentence is searched as it is. The relay's operator can
 read what you say.
 
+Chat: the same relay and model, with tools for play, queue, search, suggestions and the player controls.
+Sent to the relay: the chat messages and the assistant's own earlier tool calls (the last 10 turns).
+
 API: `POST /api/send` with `Authorization: Bearer <token>`, body `{"text": "..."}` or the shared text itself.
 `GET /healthz` and the web page need no token. Port 8765, LAN addresses only. Plain HTTP, so the token is visible to
 anyone who can sniff your network.

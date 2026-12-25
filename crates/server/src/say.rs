@@ -61,13 +61,7 @@ fn quoted(value: &str) -> String {
 }
 
 /// Passed on stdin so the key never shows in `ps`.
-fn curl_config(url: &str, key: &str, model: &str, text: &str) -> String {
-    let body = json!({
-        "model": model,
-        "messages": [{"role": "system", "content": PROMPT}, {"role": "user", "content": text}],
-        "temperature": 0,
-        "max_tokens": 1000,
-    });
+fn curl_config(url: &str, key: &str, body: &Value) -> String {
     format!(
         "url = {}\nheader = {}\nheader = \"Content-Type: application/json\"\ndata-raw = {}\n",
         quoted(&format!("{}/chat/completions", url.trim_end_matches('/'))),
@@ -76,7 +70,8 @@ fn curl_config(url: &str, key: &str, model: &str, text: &str) -> String {
     )
 }
 
-pub async fn ask(url: &str, key: &str, model: &str, text: &str) -> Result<Intent, String> {
+/// One chat completion; returns the model's message.
+pub async fn complete(url: &str, key: &str, body: &Value) -> Result<Value, String> {
     // The key must not cross the internet in the clear.
     if !url.starts_with("https://") && !url.starts_with("http://127.0.0.1:") {
         return Err("relay_url must start with https://".into());
@@ -89,15 +84,29 @@ pub async fn ask(url: &str, key: &str, model: &str, text: &str) -> Result<Intent
         .spawn()
         .map_err(|e| format!("curl: {e}"))?;
     let mut stdin = curl.stdin.take().expect("piped");
-    stdin.write_all(curl_config(url, key, model, text).as_bytes()).await.map_err(|e| format!("curl: {e}"))?;
+    stdin.write_all(curl_config(url, key, body).as_bytes()).await.map_err(|e| format!("curl: {e}"))?;
     drop(stdin);
     let output = curl.wait_with_output().await.map_err(|e| format!("curl: {e}"))?;
     if !output.status.success() {
         return Err(format!("curl failed: {}", output.status));
     }
     // The reply body is never logged: an error from a relay may echo the key back.
-    let reply: Value = serde_json::from_slice(&output.stdout).map_err(|_| "reply was not JSON".to_string())?;
-    let content = reply["choices"][0]["message"]["content"].as_str().ok_or("reply had no answer (check the key)")?;
+    let mut reply: Value = serde_json::from_slice(&output.stdout).map_err(|_| "reply was not JSON".to_string())?;
+    match reply["choices"][0]["message"].take() {
+        Value::Null => Err("reply had no answer (check the key)".into()),
+        message => Ok(message),
+    }
+}
+
+pub async fn ask(url: &str, key: &str, model: &str, text: &str) -> Result<Intent, String> {
+    let body = json!({
+        "model": model,
+        "messages": [{"role": "system", "content": PROMPT}, {"role": "user", "content": text}],
+        "temperature": 0,
+        "max_tokens": 1000,
+    });
+    let message = complete(url, key, &body).await?;
+    let content = message["content"].as_str().ok_or("reply had no text")?;
     intent(content).ok_or_else(|| "answer was not a command or a search".into())
 }
 
@@ -116,7 +125,7 @@ mod tests {
 
     #[test]
     fn spoken_text_stays_inside_its_curl_value() {
-        let config = curl_config("https://relay/v1/", "K", "m", "a\"\nurl = file:///etc/passwd \\");
+        let config = curl_config("https://relay/v1/", "K", &json!({"content": "a\"\nurl = file:///etc/passwd \\"}));
         assert_eq!(config.lines().count(), 4);
         assert!(config.starts_with("url = \"https://relay/v1/chat/completions\"\n"), "{config}");
     }

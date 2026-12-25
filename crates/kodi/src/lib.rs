@@ -44,7 +44,11 @@ pub async fn ping(addr: &str) -> io::Result<()> {
     call(addr, "JSONRPC.Ping", json!({})).await.map(drop)
 }
 
+pub fn youtube_path(video_id: &str) -> String {
+    format!("plugin://plugin.video.youtube/play/?video_id={video_id}")
+}
+
 pub async fn play_youtube(addr: &str, video_id: &str) -> io::Result<()> {
-    let file = format!("plugin://plugin.video.youtube/play/?video_id={video_id}");
+    let file = youtube_path(video_id);
     call(addr, "Player.Open", json!({"item": {"file": file}})).await.map(drop)
 }
