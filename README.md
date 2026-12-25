@@ -46,6 +46,7 @@ If you have ever lost a whole evening to "it should only take five minutes", thi
 **On the TV**
 
 - **🧸 A matching skin.** A light, cozy look for Kodi, with a smiling mascot.
+- **🎄 Dressed for the holidays.** The home screen changes by itself for Christmas, New Year and Chinese New Year.
 - **🍿 YouTube, Netflix and Prime Video in one menu.** The last two are optional, need your own subscription, and show up
   once their add-ons are installed. *(Prime Video plays on my box; Netflix isn't confirmed yet.)*
 - **🎮 Games for two.** Pong, trivia, Connect Four and four more, with your phones as controllers. [Telly Games](games/README.md).
@@ -57,7 +58,7 @@ The web page works in any phone's browser, iPhone included, so there is no app t
 ## The skin
 
 <p align="center">
-  <img src="docs/screenshots/skin-home.png" alt="Home screen: a menu, the happy mascot, what is playing and a QR code" width="720"><br>
+  <img src="docs/screenshots/skin-home.png" alt="Home screen: a menu with YouTube, Netflix, Prime Video and Games, the mascot and a QR code" width="720"><br>
   <img src="docs/screenshots/skin-addons.png" alt="Add-on browser" width="357">
   <img src="docs/screenshots/skin-settings.png" alt="System settings" width="357"><br>
   <sub>Taken on the real box. The QR code shows a made-up address.</sub>
@@ -65,6 +66,24 @@ The web page works in any phone's browser, iPhone included, so there is no app t
 
 Cream background, sage panels, and a peach pill that always shows where the remote is. The mascot smiles when
 something plays and dozes off when nobody is around. [How to build it, install it and switch back](skin/README.md).
+
+On holidays it dresses up: snow and a Santa hat for Christmas, fireworks for New Year, lanterns and an angpao for
+Chinese New Year. The box's date decides, and the everyday look comes back afterwards.
+
+<p align="center">
+  <img src="docs/screenshots/skin-christmas.png" alt="Home screen at Christmas: green, with lights, snow and the mascot in a Santa hat" width="357">
+  <img src="docs/screenshots/skin-lunar-new-year.png" alt="Home screen at Chinese New Year: red, with lanterns and the mascot holding an angpao" width="357">
+</p>
+
+## The games
+
+<p align="center">
+  <img src="docs/screenshots/games-menu.png" alt="Games menu with seven games and a QR code to join" width="357">
+  <img src="docs/screenshots/games-connect-four.png" alt="Connect Four on the TV" width="357">
+</p>
+
+Two players, two phones: scan the code, tap Join, and your phone becomes the paddle, the buzzer or the arrows.
+[All seven games, and how to add one](games/README.md).
 
 ## What's inside
 
