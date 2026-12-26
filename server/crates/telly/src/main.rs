@@ -138,6 +138,7 @@ fn router(config: Config) -> Router {
         .route("/web/search", post(web_search))
         .route("/web/say", post(web_say))
         .route("/web/control", post(web_control))
+        .route("/web/type", post(web_type))
         .route("/web/trivia", post(web_trivia))
         .route("/web/chat", post(web_chat).layer(DefaultBodyLimit::max(16 * 1024)))
         .layer(middleware::from_fn(lan_only))
@@ -632,6 +633,32 @@ async fn web_control(State(app): State<Arc<App>>, headers: HeaderMap, body: Stri
     }
 }
 
+const KEYBOARD_OPEN: &str = "Window.IsVisible(virtualkeyboard)";
+const MAX_TYPED: usize = 500;
+
+/// Fills in the keyboard that is open on the TV and confirms it. The text may be private, so it is never logged.
+async fn web_type(State(app): State<Arc<App>>, headers: HeaderMap, body: String) -> (StatusCode, String) {
+    if let Err(refused) = from_page(&headers) {
+        return refused;
+    }
+    let body: serde_json::Value = serde_json::from_str(&body).unwrap_or_default();
+    let text = body["text"].as_str().unwrap_or_default();
+    if text.is_empty() || text.chars().count() > MAX_TYPED {
+        return (StatusCode::UNPROCESSABLE_ENTITY, format!("Type 1 to {MAX_TYPED} characters\n"));
+    }
+    let kodi = &app.config.kodi;
+    // Kodi answers OK to SendText even when there is nothing to type into.
+    match telly_kodi::call(kodi, "XBMC.GetInfoBooleans", json!({"booleans": [KEYBOARD_OPEN]})).await {
+        Ok(state) if state[KEYBOARD_OPEN] == true => {}
+        Ok(_) => return (StatusCode::CONFLICT, "Open a search or text box on the TV first\n".into()),
+        Err(e) => return kodi_down(e),
+    }
+    match telly_kodi::call(kodi, "Input.SendText", json!({"text": text, "done": true})).await {
+        Ok(_) => (StatusCode::OK, "Typed on the TV\n".into()),
+        Err(e) => kodi_down(e),
+    }
+}
+
 async fn command(app: &App, order: say::Order) -> (StatusCode, String) {
     match run(app, order).await {
         Ok(done) => {
@@ -740,6 +767,10 @@ mod tests {
 
     /// Records each request, sends a notification first, then the reply.
     async fn fake_kodi() -> (String, mpsc::UnboundedReceiver<String>) {
+        fake_kodi_saying(json!("OK")).await
+    }
+
+    async fn fake_kodi_saying(result: serde_json::Value) -> (String, mpsc::UnboundedReceiver<String>) {
         let listener = TcpListener::bind("127.0.0.1:0").await.unwrap();
         let addr = listener.local_addr().unwrap().to_string();
         let (tx, rx) = mpsc::unbounded_channel();
@@ -749,7 +780,8 @@ mod tests {
                 let mut buf = [0; 1024];
                 let n = stream.read(&mut buf).await.unwrap();
                 tx.send(String::from_utf8_lossy(&buf[..n]).into_owned()).unwrap();
-                let reply = r#"{"jsonrpc":"2.0","method":"Player.OnPlay"}{"id":1,"jsonrpc":"2.0","result":"OK"}"#;
+                let answer = json!({"id": 1, "jsonrpc": "2.0", "result": result});
+                let reply = format!(r#"{{"jsonrpc":"2.0","method":"Player.OnPlay"}}{answer}"#);
                 stream.write_all(reply.as_bytes()).await.unwrap();
             }
         });
@@ -998,6 +1030,34 @@ mod tests {
             assert!(ok.contains("Sound on"), "{ok}");
             assert!(calls.recv().await.unwrap().contains(sent));
         }
+    }
+
+    #[tokio::test]
+    async fn typing_goes_only_into_an_open_keyboard() {
+        let head = |kind: &str| format!("POST /web/type HTTP/1.1\r\nHost: t\r\nContent-Type: {kind}");
+        let body = r#"{"text":"The \"Boys\" é"}"#;
+
+        let (kodi, mut calls) = fake_kodi_saying(json!({KEYBOARD_OPEN: true})).await;
+        let addr = daemon(kodi).await;
+        let cross = request(addr, &head("text/plain"), body).await;
+        assert!(cross.starts_with("HTTP/1.1 415"), "{cross}");
+        for bad in [r#"{"text":""}"#.into(), r#"{"text":5}"#.into(), json!({"text": "x".repeat(MAX_TYPED + 1)}).to_string()] {
+            let refused = request(addr, &head("application/json"), &bad).await;
+            assert!(refused.starts_with("HTTP/1.1 422"), "{refused}");
+        }
+        assert!(calls.try_recv().is_err());
+        let ok = request(addr, &head("application/json"), body).await;
+        assert!(ok.starts_with("HTTP/1.1 200"), "{ok}");
+        assert!(calls.recv().await.unwrap().contains(KEYBOARD_OPEN));
+        let sent: serde_json::Value = serde_json::from_str(&calls.recv().await.unwrap()).unwrap();
+        assert_eq!(sent["method"], "Input.SendText");
+        assert_eq!(sent["params"], json!({"text": "The \"Boys\" é", "done": true}));
+
+        let (kodi, mut calls) = fake_kodi_saying(json!({KEYBOARD_OPEN: false})).await;
+        let closed = request(daemon(kodi).await, &head("application/json"), body).await;
+        assert!(closed.starts_with("HTTP/1.1 409"), "{closed}");
+        calls.recv().await.unwrap();
+        assert!(calls.try_recv().is_err());
     }
 
     /// Composio's MCP endpoint: a session on initialize, then an event stream per tool call.

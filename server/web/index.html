@@ -51,7 +51,7 @@
   #mute[aria-pressed="true"] { background: var(--accent); color: #fff; }
   #mute[aria-pressed="false"] .off, #mute[aria-pressed="true"] .on { display: none; }
   #remote button { display: grid; place-items: center; }
-  #tab-keys { justify-content: center; align-items: center; gap: 1.5rem; overflow-y: auto; }
+  #tab-keys { justify-content: safe center; align-items: center; gap: 1.5rem; overflow-y: auto; }
   #tab-keys button { display: grid; place-items: center; background: var(--card); border: 1px solid var(--line); touch-action: manipulation; user-select: none; }
   #tab-keys button:active { background: var(--mine); }
   #pad { display: grid; grid-template: repeat(3, 1fr) / repeat(3, 1fr); gap: .5rem; width: min(17rem, 80vw); aspect-ratio: 1; flex: none; }
@@ -64,6 +64,8 @@
   #pad [data-do="down"] { grid-area: 3 / 2; }
   #keys { display: grid; grid-template-columns: repeat(3, 5.3rem); gap: .5rem; }
   #keys button { border-radius: 2rem; height: 3.5rem; }
+  #type { width: 100%; }
+  #type button { background: var(--accent); color: #fff; border: 0; }
   svg { width: 1.4rem; height: 1.4rem; fill: currentColor; }
   #toast { min-height: 1.3rem; text-align: center; font-size: .85rem; color: var(--soft); padding: 0 1rem; }
   .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
@@ -127,6 +129,11 @@
       <button data-do="home">Home</button>
       <button data-do="menu">Menu</button>
     </div>
+    <form id="type">
+      <label class="sr" for="typed">Type on the TV</label>
+      <input id="typed" maxlength="500" autocomplete="off" autocapitalize="none" autocorrect="off" spellcheck="false" enterkeyhint="done" placeholder="Type into the TV's keyboard">
+      <button>Enter</button>
+    </form>
   </section>
 </main>
 <footer>
@@ -241,6 +248,22 @@
       }
     });
   }
+
+  // Typing for whatever keyboard the TV has open. The text stays here until the TV has it.
+  const typed = $("typed"), enter = document.querySelector("#type button");
+  $("type").addEventListener("submit", async (event) => {
+    event.preventDefault();
+    if (!typed.value || enter.disabled) return;
+    enter.disabled = true;
+    try {
+      const reply = await post("/web/type", { text: typed.value });
+      toast(reply.text);
+      if (reply.ok) typed.value = "";
+    } catch {
+      toast("Can't reach the box.");
+    }
+    enter.disabled = false;
+  });
 
   // Mute. The button shows what Kodi says, which the chat or another phone may have changed.
   async function muteButton(action) {

@@ -79,6 +79,7 @@ the page can then see these lists; their names are not sent to the AI relay.
 | `POST /web/search` | `{"q": "..."}` | List of videos |
 | `POST /web/chat` | `{"messages": [...]}` or `{"pick": "..."}` | One chat turn |
 | `POST /web/control` | `{"action": "pause"}` | Remote buttons: see `CONTROLS` in `chat.rs` and `KEYS` in `main.rs` |
+| `POST /web/type` | `{"text": "..."}` | Fills in the keyboard open on the TV and confirms it. Never logged |
 | `POST /web/mine` | `{"from": "playlists"}` | Your lists. Add `id` to open one, `"play": true` to play it |
 | `POST /web/trivia` | `{}` or `{"kind": "emoji"}` | Up to 10 questions or emoji puzzles, each given out once |
 
