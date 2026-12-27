@@ -13,6 +13,7 @@ WIN = 7
 
 class Pong:
     def __init__(self):
+        self.sounds = []
         self.restart()
 
     def restart(self):
@@ -51,6 +52,7 @@ class Pong:
         if self.y < low or self.y > high:
             self.y = min(max(2 * (low if self.y < low else high) - self.y, low), high)
             self.vy = -self.vy
+            self.sounds.append("tap")
         # Compared with where the ball was, so a fast one can't jump over a paddle between two frames.
         left, right = EDGE + PADDLE_W, WIDTH - EDGE - PADDLE_W - BALL
         if self.vx < 0 and before >= left > self.x:
@@ -62,7 +64,9 @@ class Pong:
             self.score[seat] += 1
             if self.score[seat] >= WIN:
                 self.winner = seat
+                self.sounds.append("win")
             else:
+                self.sounds.append("point")
                 self.serve(1 if seat == 0 else -1)
 
     def draw(self, screen):
@@ -77,3 +81,4 @@ class Pong:
             off = (self.y + BALL / 2 - top - PADDLE_H / 2) / (PADDLE_H / 2)
             speed = min(abs(self.vx) * FASTER, TOP_SPEED)
             self.x, self.vx, self.vy = x, speed if seat == 0 else -speed, off * speed * 0.8
+            self.sounds.append("pop" if seat == 0 else "pip")

@@ -1,6 +1,7 @@
 """python3 -m unittest games/test_games.py   (needs no box and no Kodi)"""
 import http.client
 import json
+import re
 import sys
 import time
 import unittest
@@ -43,7 +44,7 @@ class PongTest(unittest.TestCase):
     def test_miss_scores_and_seven_wins(self):
         game = self.game(score=[6, 0], x=1900, y=200, vx=1700, vy=0, paddles=[800, 800])
         game.tick(0.1)
-        self.assertEqual((game.score, game.winner), ([7, 0], 0))
+        self.assertEqual((game.score, game.winner, game.sounds), ([7, 0], 0, ["win"]))
         game.hear(1, {"again": True})
         self.assertEqual((game.score, game.winner), ([0, 0], None))
 
@@ -239,6 +240,36 @@ class TumbleTest(unittest.TestCase):
             game.hear(1, {"n": game.number, "turn": 2})
         game.tick(0.01)
         self.assertEqual((game.score, game.result()), ([1, 0], "Player 1 wins!"))
+
+
+class SoundTest(unittest.TestCase):
+    def test_every_sound_a_game_asks_for_exists_and_is_used(self):
+        # Kodi says nothing when a file is missing.
+        asked = set()
+        for file in ADDON.glob("*.py"):
+            for call in re.findall(r"sounds\.append\((.*)\)", file.read_text("utf-8")):
+                asked.update(re.findall(r'"(\w+)"', call))
+        self.assertEqual(asked, {file.stem for file in (ADDON / "resources" / "sounds").glob("*.wav")})
+
+    def test_the_moments_that_matter_are_heard(self):
+        game = pong.Pong()
+        game.wait, game.x, game.y, game.vx, game.vy, game.paddles = 0, 140, 500, -1700, 0, [450, 450]
+        game.tick(0.1)
+        self.assertEqual(game.sounds, ["pop"])
+        game = Trivia(QUESTIONS[:1])
+        game.hear(1, {"n": 0, "buzz": True})
+        game.hear(1, {"n": 0, "pick": (game.question["answer"] + 1) % 4})
+        game.hear(0, {"n": 0, "pick": game.question["answer"]})
+        self.assertEqual(game.sounds, ["pip", "oops", "point"])
+        game = Connect4()
+        for column in (0, 1, 0, 1, 0, 1, 0):
+            game.hear(game.turn, {"n": game.number, "column": column})
+        self.assertEqual(game.sounds, ["thud"] * 6 + ["win"])
+        game = Tumble()
+        game.ready((True, False))
+        game.tick(6)
+        game.hear(0, {"n": game.number, "turn": 2})
+        self.assertEqual(game.sounds, ["go", "thud"])
 
 
 class RoomTest(unittest.TestCase):

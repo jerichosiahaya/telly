@@ -7,7 +7,7 @@ MIDDLE, REACH = 960, 640  # screen units
 
 class Tug:
     def __init__(self):
-        self.number = 0
+        self.number, self.sounds = 0, []
         self.restart()
 
     def restart(self):
@@ -33,6 +33,7 @@ class Tug:
 
     def finish(self):
         self.phase, self.left = "reveal", 3
+        self.sounds.append("point" if self.lead else "oops")
         if self.lead:
             self.score[0 if self.lead > 0 else 1] += 1
 
@@ -44,10 +45,12 @@ class Tug:
             return
         if self.phase == "ready":
             self.phase, self.left = "pull", SECONDS
+            self.sounds.append("go")
         elif self.phase == "pull":
             self.finish()
         elif max(self.score) >= WIN:
             self.winner = self.score.index(max(self.score))
+            self.sounds.append("win")
         else:
             self.next()
 

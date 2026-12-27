@@ -7,7 +7,7 @@ WIN = 5
 
 class QuickDraw:
     def __init__(self):
-        self.number = 0
+        self.number, self.sounds = 0, []
         self.restart()
 
     def restart(self):
@@ -27,8 +27,10 @@ class QuickDraw:
                 self.restart()
         elif message.get("buzz") is True and self.phase == "wait":
             self.point(1 - seat, f"Player {seat + 1} was too early!")
+            self.sounds.append("oops")
         elif message.get("buzz") is True and self.phase == "go":
             self.point(seat, f"Player {seat + 1}! {(time.monotonic() - self.went) * 1000:.0f} ms")
+            self.sounds.append("point")
 
     def point(self, seat, text):
         self.score[seat] += 1
@@ -42,8 +44,10 @@ class QuickDraw:
             return
         if self.phase == "wait":
             self.phase, self.went = "go", time.monotonic()
+            self.sounds.append("go")
         elif max(self.score) >= WIN:
             self.winner = self.score.index(max(self.score))
+            self.sounds.append("win")
         else:
             self.next()
 

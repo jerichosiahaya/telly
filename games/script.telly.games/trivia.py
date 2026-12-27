@@ -12,7 +12,7 @@ def both(en, id):
 class Trivia:
     def __init__(self, questions):
         self.pool = [shuffled(q) for q in questions]
-        self.score = [0, 0]
+        self.score, self.sounds = [0, 0], []
         self.number = -1
         self.next()
 
@@ -21,6 +21,7 @@ class Trivia:
         self.turn, self.tried, self.right = None, set(), None
         if self.number >= min(ROUNDS, len(self.pool)):
             self.phase, self.left = "over", 0
+            self.sounds.append("win")
         else:
             self.phase, self.left = "buzz", BUZZ
 
@@ -34,6 +35,7 @@ class Trivia:
             return
         if self.phase == "buzz" and message.get("buzz") is True:
             self.turn, self.phase, self.left = seat, "answer", ANSWER
+            self.sounds.append("pop" if seat == 0 else "pip")
         elif self.phase == "answer" and seat == self.turn and message.get("pick") in (0, 1, 2, 3):
             self.pick(message["pick"] == self.question["answer"])
         elif self.phase == "over" and message.get("again") is True:
@@ -41,6 +43,7 @@ class Trivia:
 
     def pick(self, right):
         self.tried.add(self.turn)
+        self.sounds.append("point" if right else "oops")
         if right:
             self.score[self.turn] += 1
             self.right = self.turn
@@ -57,6 +60,7 @@ class Trivia:
             return
         if self.phase == "buzz":
             self.phase, self.left = "reveal", REVEAL
+            self.sounds.append("oops")
         elif self.phase == "answer":
             self.pick(False)
         else:

@@ -87,7 +87,7 @@ class Side:
 
 class Tumble:
     def __init__(self):
-        self.score, self.best, self.number = [0, 0], 0, 0
+        self.score, self.best, self.number, self.sounds = [0, 0], 0, 0, []
         self.restart()
 
     def restart(self):
@@ -114,6 +114,7 @@ class Tumble:
             side = self.sides[seat]
             if turn == 0:
                 side.turn()
+                self.sounds.append("tap")
             elif turn == 2:
                 self.landed(seat, side.drop())
             elif turn in (1, 3):
@@ -121,6 +122,8 @@ class Tumble:
             self.changed.add(seat)
 
     def landed(self, seat, cleared):
+        if cleared is not None:
+            self.sounds.append("clear" if cleared else "thud")
         if cleared and cleared > 1 and len(self.playing) == 2:
             other = self.sides[1 - seat]
             other.pushed = min(other.pushed + cleared - 1, 4)
@@ -132,6 +135,7 @@ class Tumble:
             self.left -= dt
             if self.left <= 0:
                 self.phase = "play"
+                self.sounds.append("go")
             return
         for seat in self.playing:
             side = self.sides[seat]
@@ -148,9 +152,11 @@ class Tumble:
             if standing:
                 self.score[self.winner] += 1
             self.text = f"Player {self.winner + 1} wins!" if standing else "It's a draw!"
+            self.sounds.append("win" if standing else "oops")
         else:
             rows = self.sides[self.playing[0]].rows
             self.text = f"{rows} rows. A new best!" if rows > self.best else f"{rows} rows. Best: {self.best}"
+            self.sounds.append("win" if rows > self.best else "oops")
             self.best = max(self.best, rows)
 
     def result(self):

@@ -109,11 +109,17 @@ class Screen(xbmcgui.WindowXML):
             ready = game and room.ready(here)
             if ready:
                 game.tick(dt)
+            # Each once per frame, however often it happened.
+            sounds = set(game.sounds) if game else ()
+            if game:
+                game.sounds.clear()
         # Drawing waits for the screen, so the phones must not wait for it too. At worst one frame mixes old and new.
         for seat in (0, 1):
             self.put(f"player{seat + 1}", "in" if here[seat] else "")
         if not game:
             return
+        for sound in sounds:
+            xbmc.playSFX(str(HERE / "resources" / "sounds" / f"{sound}.wav"))
         self.put("waiting", "" if ready else "yes")
         self.put("score", f"{game.score[0]} : {game.score[1]}")
         if hasattr(game, "result"):

@@ -13,6 +13,8 @@ Games for two on the TV, and one you can play alone, with phones as controllers.
 - **Tumble.** Turn and drop the falling pieces to fill whole rows. Alone, clear as many as you can; with two, the last
   one standing wins, and clearing several rows at once pushes rows up on the other side.
 
+Every bounce, point and win has its own little sound on the TV. Too loud? Use the TV's volume, or the mute button on Telly's page.
+
 It is a small Kodi add-on, `script.telly.games`. Nothing runs until you open it, only the chosen game is loaded, and
 Back closes it.
 
@@ -35,6 +37,7 @@ With the [Telly skin](../skin/README.md), **Games** appears in the home menu. Ot
 | `room.py` | Two seats, and a web server on port 8766 that only runs while the games are open |
 | `phone.html` | The controller page |
 | `pong.py`, `trivia.py` and so on | One game each. They know nothing about Kodi, so they are easy to test |
+| `resources/sounds/` | The sound effects, made by `games/sounds.py` out of plain sine waves |
 | `trivia.json`, `emoji.json` | Starter questions, for when Telly has none ready |
 
 Questions and emoji puzzles come from [the server](../server/README.md): it asks the AI relay for more ahead of time and keeps them in
@@ -48,7 +51,7 @@ Like Telly's page, this works for anyone on your Wi-Fi and refuses everyone else
 
 ## Add a game
 
-1. Write a class with `score`, `winner`, `hear(seat, message)`, `phone(seat)`, `tick(dt)` and `draw(screen)`.
+1. Write a class with `score`, `sounds` (a list of the ones to play next), `winner`, `hear(seat, message)`, `phone(seat)`, `tick(dt)` and `draw(screen)`.
    `quickdraw.py` is a short example.
 2. Add it to `GAMES` in `main.py`, and a button with that number to `games.xml`.
    Only games with a `ready(here)` can start with one phone; see `tumble.py`.

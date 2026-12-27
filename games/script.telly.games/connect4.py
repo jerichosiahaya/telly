@@ -6,7 +6,7 @@ COLOURS = {None: "FFFFF6E9", 0: "FFFF7A68", 1: "FF2F7A70", "won": "FFF6C453"}
 
 class Connect4:
     def __init__(self):
-        self.score = [0, 0]
+        self.score, self.sounds = [0, 0], []
         self.turn, self.number = 0, 0
         self.restart()
 
@@ -40,6 +40,7 @@ class Connect4:
         # The winning four stay in view for a moment before the result covers them.
         if self.line or len(self.board) == COLUMNS * ROWS:
             self.over, self.left = True, 3
+        self.sounds.append("win" if self.line else "oops" if self.over else "thud")
 
     def four(self, spot):
         seat = self.board[spot]

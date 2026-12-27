@@ -11,7 +11,7 @@ FIRST = (400, 440)  # their control ids
 
 class Trails:
     def __init__(self):
-        self.number = 0
+        self.number, self.sounds = 0, []
         self.restart()
 
     def restart(self):
@@ -48,8 +48,10 @@ class Trails:
         elif self.left <= 0:
             if self.phase == "ready":
                 self.phase, self.left, self.text = "ride", STEP, ""
+                self.sounds.append("go")
             elif max(self.score) >= WIN:
                 self.winner = self.score.index(max(self.score))
+                self.sounds.append("win")
             else:
                 self.next()
 
@@ -62,6 +64,7 @@ class Trails:
                 # Only sideways: a turn back would be into your own trail.
                 if turn % 2 != self.heading[seat] % 2:
                     self.heading[seat] = turn
+                    self.sounds.append("tap")
                     self.trails[seat].append([])
                     self.slot[seat] = (self.slot[seat] + 1) % PIECES
                     if len(self.trails[seat]) > PIECES:
@@ -77,6 +80,7 @@ class Trails:
                 self.trails[seat][-1].append(heads[seat])
         if any(out):
             self.phase, self.left = "reveal", 2.5
+            self.sounds.append("oops")
             if all(out):
                 self.text = "Both crashed!"
             else:
